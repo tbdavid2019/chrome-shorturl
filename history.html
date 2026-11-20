@@ -4,9 +4,7 @@
   <meta charset="utf-8">
   <title data-i18n="historyTitle">URL History - Short URL Extension</title>
   <meta name="theme-color" content="#FFB010">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/fonts.css">
   <style>
     :root {
       /* Brand Color System (david888.com & 2md.aiurl.tw) */
@@ -42,7 +40,7 @@
       --pill-bg: #fff4d6;
       --focus-ring: rgba(255, 176, 16, 0.45);
       --shadow: 0 4px 16px rgba(43, 37, 26, 0.08);
-      --font: 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font: var(--font-sans);
     }
 
     [data-theme="dark"] {
@@ -308,7 +306,7 @@
       word-break: break-all;
       font-size: 13px;
       font-weight: 600;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
     }
 
     [data-theme="dark"] .url-link {
@@ -461,7 +459,7 @@
       margin-bottom: 16px;
     }
 
-    .empty-state h3 {
+    .empty-state h2 {
       margin: 0 0 8px 0;
       color: var(--text);
       font-weight: 700;
@@ -520,6 +518,62 @@
       border-radius: 6px;
       border: 1px solid var(--border);
     }
+
+    .tag-info.tag-slug {
+      color: var(--secondary);
+      border-color: var(--border);
+      background: var(--pill-bg);
+    }
+
+    [data-theme="dark"] .tag-info.tag-slug {
+      color: #93c5fd;
+      border-color: #2d5178;
+      background: rgba(59, 130, 246, 0.16);
+    }
+
+    .tag-info.tag-expiration {
+      color: #9a3412;
+      border-color: #e2c47c;
+      background: #ffebb8;
+    }
+
+    [data-theme="dark"] .tag-info.tag-expiration {
+      color: #fdba74;
+      border-color: #7c2d12;
+      background: rgba(234, 88, 12, 0.2);
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font);
+      transition: opacity 0.25s ease;
+    }
+
+    .btn.confirming,
+    .action-btn.confirming {
+      background: var(--danger);
+      color: var(--danger-text);
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px var(--focus-ring);
+    }
   </style>
 </head>
 <body>
@@ -566,12 +620,12 @@
     
     <div id="empty-state" class="empty-state hidden">
       <div class="empty-icon">📝</div>
-      <h3 data-i18n="emptyTitle">No URLs shortened yet</h3>
+      <h2 data-i18n="emptyTitle">No URLs shortened yet</h2>
       <p data-i18n="emptyDesc">Start shortening URLs to see them appear here!</p>
     </div>
   </div>
   
-  <script src="utils.js"></script>
-  <script src="history.js"></script>
+  <script defer src="utils.js"></script>
+  <script defer src="history.js"></script>
 </body>
 </html>

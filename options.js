@@ -1,4 +1,4 @@
-// Options script with robust element handling and i18n support
+// Options script with TDZ-safe initialization, least-privilege origin permissions, and i18n support
 document.addEventListener('DOMContentLoaded', async () => {
   const translations = {
     en: {
@@ -15,14 +15,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       customApiSupportTitle: 'Custom API Support',
       customApiSupportDesc: 'To use custom APIs outside of default domains, you need to grant host permissions.',
       enableCustomApisBtn: 'Enable Custom APIs',
-      customApisEnabled: '✅ Custom APIs Enabled',
+      customApisEnabled: 'Custom APIs Enabled',
       customApisNotEnabled: '⚠️ Custom APIs not enabled',
-      customApisSuccess: '✅ Custom APIs enabled successfully!',
+      customApisNotNeeded: 'Using default domains (no extra permission needed)',
+      customApisSuccess: 'Custom APIs enabled successfully!',
       permissionDenied: '❌ Permission denied',
       permissionError: '❌ Error requesting permissions',
       settingsSaved: 'Settings saved!',
+      baseUrlRequired: 'Primary Base URL is required',
+      invalidHttpsUrl: 'Please enter a valid https:// URL',
+      languageAuto: 'Language (Auto)',
       tokenPlaceholder: 'Enter primary authorization token',
-      backupTokenPlaceholder: 'Enter backup authorization token',
+      backupTokenPlaceholder: 'Enter backup authorization token'
     },
     'zh-TW': {
       optionsTitle: '短網址設定',
@@ -38,14 +42,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       customApiSupportTitle: '自訂 API 支援',
       customApiSupportDesc: '如欲在 aiurl.tw 與 glsoft.ai 之外使用自訂 API，需先啟用主機連線權限。',
       enableCustomApisBtn: '啟用自訂 API',
-      customApisEnabled: '✅ 已啟用自訂 API 權限',
+      customApisEnabled: '已啟用自訂 API 權限',
       customApisNotEnabled: '⚠️ 自訂 API 權限尚未啟用',
-      customApisSuccess: '✅ 成功啟用自訂 API 權限！',
+      customApisNotNeeded: '目前使用預設服務，無需額外權限',
+      customApisSuccess: '成功啟用自訂 API 權限！',
       permissionDenied: '❌ 授權失敗：用戶拒絕',
       permissionError: '❌ 請求權限出錯',
       settingsSaved: '設定已儲存！',
+      baseUrlRequired: '主要 API 端點不能為空',
+      invalidHttpsUrl: '請輸入有效的 https:// 網址',
+      languageAuto: '語言（自動）',
       tokenPlaceholder: '輸入主要 API 驗證 Token',
-      backupTokenPlaceholder: '輸入備用 API 驗證 Token',
+      backupTokenPlaceholder: '輸入備用 API 驗證 Token'
     }
   };
 
@@ -60,27 +68,82 @@ document.addEventListener('DOMContentLoaded', async () => {
   const requestPermissionsBtn = document.getElementById('request-permissions-btn');
   const permissionsStatus = document.getElementById('permissions-status');
   const languageSelect = document.getElementById('language-select');
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
 
   let activeLanguage = 'en';
   let userLanguagePreference = 'auto';
-
-  const detectBrowserLanguage = () => {
-    const lang = navigator.language?.toLowerCase() || '';
-    if (lang.includes('zh')) return 'zh-TW';
-    return 'en';
-  };
-
-  const resolveLanguage = (preference) => {
-    if (preference && preference !== 'auto') return preference;
-    return detectBrowserLanguage();
-  };
+  let statusTimerId = null;
 
   const t = (key) => translations[activeLanguage]?.[key] || translations.en[key] || key;
 
+  const eyeOpenSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+  const eyeClosedSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+  const checkIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  const keyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>';
+
+  const showStatus = (message, isError = false) => {
+    if (!status) return;
+    if (statusTimerId) {
+      clearTimeout(statusTimerId);
+    }
+    status.textContent = message;
+    status.style.color = isError ? 'var(--error-text)' : 'var(--text)';
+    status.style.opacity = '1';
+    statusTimerId = setTimeout(() => {
+      status.style.opacity = '0';
+      statusTimerId = null;
+    }, 2500);
+  };
+
+  const togglePasswordVisibility = (input, button) => {
+    if (!input || !button) return;
+    if (input.type === 'password') {
+      input.type = 'text';
+      button.innerHTML = eyeClosedSvg;
+    } else {
+      input.type = 'password';
+      button.innerHTML = eyeOpenSvg;
+    }
+  };
+
+  const getTargetCustomOrigins = () => ShortUrlUtils.getCustomApiOriginPatterns([
+    baseUrlInput ? baseUrlInput.value : '',
+    backupUrlInput ? backupUrlInput.value : ''
+  ]);
+
+  const checkPermissions = async () => {
+    if (!permissionsStatus || !requestPermissionsBtn) return;
+    try {
+      const targetOrigins = getTargetCustomOrigins();
+      if (targetOrigins.length === 0) {
+        permissionsStatus.textContent = t('customApisNotNeeded');
+        permissionsStatus.style.color = 'var(--text-muted)';
+        requestPermissionsBtn.innerHTML = `${checkIconSvg}${t('enableCustomApisBtn')}`;
+        requestPermissionsBtn.disabled = true;
+        return;
+      }
+
+      const hasPermissions = await chrome.permissions.contains({ origins: targetOrigins });
+
+      if (hasPermissions) {
+        permissionsStatus.textContent = t('customApisEnabled');
+        permissionsStatus.style.color = 'var(--text)';
+        requestPermissionsBtn.innerHTML = `${checkIconSvg}${t('customApisEnabled')}`;
+        requestPermissionsBtn.disabled = true;
+      } else {
+        permissionsStatus.textContent = t('customApisNotEnabled');
+        permissionsStatus.style.color = 'var(--text-muted)';
+        requestPermissionsBtn.innerHTML = `${keyIconSvg}${t('enableCustomApisBtn')}`;
+        requestPermissionsBtn.disabled = false;
+      }
+    } catch (error) {
+      console.error('Error checking permissions:', error);
+    }
+  };
+
   const applyTranslations = () => {
     document.querySelectorAll('[data-i18n]').forEach(el => {
-      const key = el.dataset.i18n;
-      el.textContent = t(key);
+      el.textContent = t(el.dataset.i18n);
     });
 
     const titleEl = document.querySelector('title[data-i18n]');
@@ -91,23 +154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (tokenInput) tokenInput.placeholder = t('tokenPlaceholder');
     if (backupTokenInput) backupTokenInput.placeholder = t('backupTokenPlaceholder');
 
-    // Update permissions status label dynamically
-    checkPermissions();
-  };
-
-  const eyeOpenSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
-  const eyeClosedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
-
-  // Toggle password visibility
-  const togglePasswordVisibility = (input, button) => {
-    if (!input) return;
-    if (input.type === 'password') {
-      input.type = 'text';
-      button.innerHTML = eyeClosedSvg;
-    } else {
-      input.type = 'password';
-      button.innerHTML = eyeOpenSvg;
-    }
+    void checkPermissions();
   };
 
   if (toggleTokenBtn && tokenInput) {
@@ -122,38 +169,55 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Load current settings
-  const { baseUrl, token, backupUrl, backupToken, languagePreference } = await chrome.storage.sync.get([
-    'baseUrl', 'token', 'backupUrl', 'backupToken', 'languagePreference'
-  ]);
-  
-  if (baseUrlInput) baseUrlInput.value = baseUrl || 'https://aiurl.tw/api/link/create';
-  if (tokenInput) tokenInput.value = token || '';
-  if (backupUrlInput) backupUrlInput.value = backupUrl || '';
-  if (backupTokenInput) backupTokenInput.value = backupToken || '';
-
-  // Language Preference Initialization
-  userLanguagePreference = languagePreference || 'auto';
-  if (languageSelect) languageSelect.value = userLanguagePreference;
-  activeLanguage = resolveLanguage(userLanguagePreference);
-  applyTranslations();
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', async () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      ShortUrlUtils.applyTheme(newTheme, themeToggleBtn);
+      await chrome.storage.sync.set({ themePreference: newTheme });
+    });
+  }
 
   if (languageSelect) {
     languageSelect.addEventListener('change', async () => {
       userLanguagePreference = languageSelect.value;
       await chrome.storage.sync.set({ languagePreference: userLanguagePreference });
-      activeLanguage = resolveLanguage(userLanguagePreference);
+      activeLanguage = ShortUrlUtils.resolveLanguage(userLanguagePreference);
       applyTranslations();
     });
   }
 
-  // Save settings
+  if (baseUrlInput) {
+    baseUrlInput.addEventListener('change', () => {
+      void checkPermissions();
+    });
+  }
+
+  if (backupUrlInput) {
+    backupUrlInput.addEventListener('change', () => {
+      void checkPermissions();
+    });
+  }
+
   if (saveBtn) {
     saveBtn.addEventListener('click', async () => {
       const newBaseUrl = baseUrlInput ? baseUrlInput.value.trim() : '';
       const newToken = tokenInput ? tokenInput.value.trim() : '';
       const newBackupUrl = backupUrlInput ? backupUrlInput.value.trim() : '';
       const newBackupToken = backupTokenInput ? backupTokenInput.value.trim() : '';
+
+      if (!newBaseUrl) {
+        showStatus(t('baseUrlRequired'), true);
+        return;
+      }
+      if (!ShortUrlUtils.isSafeHttpsUrl(newBaseUrl)) {
+        showStatus(t('invalidHttpsUrl'), true);
+        return;
+      }
+      if (newBackupUrl && !ShortUrlUtils.isSafeHttpsUrl(newBackupUrl)) {
+        showStatus(t('invalidHttpsUrl'), true);
+        return;
+      }
 
       await chrome.storage.sync.set({
         baseUrl: newBaseUrl,
@@ -162,104 +226,60 @@ document.addEventListener('DOMContentLoaded', async () => {
         backupToken: newBackupToken
       });
 
-      if (status) {
-        status.textContent = t('settingsSaved');
-        status.style.opacity = '1';
-        setTimeout(() => {
-          status.style.opacity = '0';
-        }, 2000);
-      }
+      showStatus(t('settingsSaved'));
+      await checkPermissions();
     });
   }
 
-  // Check current permissions status
-  const checkPermissions = async () => {
-    if (!permissionsStatus || !requestPermissionsBtn) return;
-    try {
-      const hasPermissions = await chrome.permissions.contains({
-        origins: ['https://*/*']
-      });
-      
-      if (hasPermissions) {
-        permissionsStatus.textContent = t('customApisEnabled');
-        permissionsStatus.style.color = '#15a34a';
-        requestPermissionsBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg>${t('customApisEnabled')}`;
-        requestPermissionsBtn.disabled = true;
-      } else {
-        permissionsStatus.textContent = t('customApisNotEnabled');
-        permissionsStatus.style.color = '#d97706';
-        requestPermissionsBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>${t('enableCustomApisBtn')}`;
-        requestPermissionsBtn.disabled = false;
-      }
-    } catch (error) {
-      console.error('Error checking permissions:', error);
-    }
-  };
-
-  // Request optional permissions
   if (requestPermissionsBtn) {
     requestPermissionsBtn.addEventListener('click', async () => {
       try {
-        const granted = await chrome.permissions.request({
-          origins: ['https://*/*']
-        });
-        
+        const targetOrigins = getTargetCustomOrigins();
+        if (targetOrigins.length === 0) {
+          return;
+        }
+        const granted = await chrome.permissions.request({ origins: targetOrigins });
+
         if (granted) {
           if (permissionsStatus) {
             permissionsStatus.textContent = t('customApisSuccess');
-            permissionsStatus.style.color = '#15a34a';
+            permissionsStatus.style.color = 'var(--text)';
           }
-          requestPermissionsBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg>${t('customApisEnabled')}`;
+          requestPermissionsBtn.innerHTML = `${checkIconSvg}${t('customApisEnabled')}`;
           requestPermissionsBtn.disabled = true;
-        } else {
-          if (permissionsStatus) {
-            permissionsStatus.textContent = t('permissionDenied');
-            permissionsStatus.style.color = '#dc2626';
-          }
+        } else if (permissionsStatus) {
+          permissionsStatus.textContent = t('permissionDenied');
+          permissionsStatus.style.color = 'var(--error-text)';
         }
       } catch (error) {
         console.error('Error requesting permissions:', error);
         if (permissionsStatus) {
           permissionsStatus.textContent = t('permissionError');
-          permissionsStatus.style.color = '#dc2626';
+          permissionsStatus.style.color = 'var(--error-text)';
         }
       }
     });
   }
 
-  // Theme Management
-  const themeToggleBtn = document.getElementById('theme-toggle-btn');
-  
-  const sunSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
-  const moonSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+  const { baseUrl, token, backupUrl, backupToken, languagePreference, themePreference } =
+    await chrome.storage.sync.get([
+      'baseUrl',
+      'token',
+      'backupUrl',
+      'backupToken',
+      'languagePreference',
+      'themePreference'
+    ]);
 
-  const applyTheme = (theme) => {
-    if (theme === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      if (themeToggleBtn) themeToggleBtn.innerHTML = sunSvg;
-    } else {
-      document.documentElement.setAttribute('data-theme', 'light');
-      if (themeToggleBtn) themeToggleBtn.innerHTML = moonSvg;
-    }
-  };
+  if (baseUrlInput) baseUrlInput.value = baseUrl ?? ShortUrlUtils.DEFAULT_BASE_URL;
+  if (tokenInput) tokenInput.value = token || '';
+  if (backupUrlInput) backupUrlInput.value = backupUrl || '';
+  if (backupTokenInput) backupTokenInput.value = backupToken || '';
 
-  const initTheme = async () => {
-    const stored = await chrome.storage.sync.get('themePreference');
-    const activeTheme = stored.themePreference || 'light';
-    applyTheme(activeTheme);
-  };
+  ShortUrlUtils.applyTheme(themePreference || 'light', themeToggleBtn);
 
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', async () => {
-      const currentTheme = document.documentElement.getAttribute('data-theme');
-      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      applyTheme(newTheme);
-      await chrome.storage.sync.set({ themePreference: newTheme });
-    });
-  }
-
-  await initTheme();
-
-  // Initial permissions check
-  checkPermissions();
+  userLanguagePreference = languagePreference || 'auto';
+  if (languageSelect) languageSelect.value = userLanguagePreference;
+  activeLanguage = ShortUrlUtils.resolveLanguage(userLanguagePreference);
+  applyTranslations();
 });

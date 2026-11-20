@@ -4,9 +4,7 @@
   <meta charset="utf-8">
   <title>Shorten and Restore URL</title>
   <meta name="theme-color" content="#FFB010">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/fonts.css">
   <style>
     :root {
       /* Brand Color System (david888.com & 2md.aiurl.tw) */
@@ -62,11 +60,6 @@
       --toggle-bg: #fffefa;
       --tag-bg: #ffebb8;
       --tag-color: #7b4200;
-
-      /* Legacy compatibility mappings */
-      --green: var(--deep-blue);
-      --green-dark: var(--deep-blue);
-      --amber: var(--saffron);
     }
 
     [data-theme="dark"] {
@@ -112,11 +105,6 @@
       --toggle-bg: #162a3f;
       --tag-bg: rgba(255, 176, 16, 0.2);
       --tag-color: #ffb010;
-
-      /* Legacy compatibility mappings */
-      --green: #ffb010;
-      --green-dark: #f2a600;
-      --amber: #ffb010;
     }
 
     * {
@@ -127,7 +115,7 @@
       width: 360px; 
       height: 580px;
       padding: 0; 
-      font-family: 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font-sans);
       font-size: 14px;
       line-height: 1.5;
       background: var(--bg);
@@ -304,7 +292,7 @@
       padding: 2px 7px;
       border-radius: 5px;
       font-size: 12px;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
       font-weight: 600;
     }
     [data-theme="dark"] .kbd-badge {
@@ -599,7 +587,7 @@
       word-break: break-all;
       font-weight: 600;
       text-decoration: none;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
     }
     [data-theme="dark"] .qr-link {
       color: var(--primary);
@@ -642,7 +630,7 @@
     }
     .result a {
       color: var(--result-color);
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
       font-weight: 700;
       text-decoration: underline;
     }
@@ -682,6 +670,20 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .history-stats {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .history-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 2px;
+    }
     .history-links {
       display: flex;
       align-items: center;
@@ -690,7 +692,7 @@
     }
     .history-item a { 
       color: var(--secondary); 
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
       text-decoration: none;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -842,6 +844,37 @@
       font-family: inherit;
     }
 
+    .toolbar-btn.confirming,
+    .mini-btn.confirming {
+      background: var(--danger);
+      color: var(--danger-text);
+      box-shadow: 0 0 0 2px var(--focus-ring);
+    }
+
+    .popup-toast {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      background: var(--secondary);
+      color: var(--secondary-text);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      word-break: break-word;
+    }
+    .popup-toast[data-type="success"] {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary-hover);
+    }
+    .popup-toast[data-type="error"] {
+      background: var(--danger);
+      color: var(--danger-text);
+      border-color: var(--danger-hover);
+    }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-2px); }
       to { opacity: 1; transform: translateY(0); }
@@ -972,7 +1005,7 @@
         </div>
 
         <!-- Result Box -->
-        <div id="result" class="result" style="display: none;"></div>
+        <div id="result" class="result" style="display: none;" role="status" aria-live="polite"></div>
         
         <!-- Section: Recent History -->
         <div class="section-shell">
@@ -999,6 +1032,9 @@
       </div>
     </div>
 
+    <!-- Inline Status Banner (non-closing alternative to alert/confirm) -->
+    <div id="popup-toast" class="popup-toast" role="status" aria-live="polite" hidden></div>
+
     <!-- App Footer -->
     <div class="app-footer">
       <button id="options-btn" class="options-btn">
@@ -1007,15 +1043,15 @@
       </button>
 
       <select id="language-select" class="select-mini">
-        <option value="auto">🌐 Auto</option>
+        <option value="auto" data-i18n="languageAuto">🌐 Auto</option>
         <option value="en">English</option>
         <option value="zh-TW">繁體中文</option>
       </select>
     </div>
   </div>
   
-  <script src="utils.js"></script>
-  <script src="libs/qrcode.js"></script>
-  <script src="popup.js"></script>
+  <script defer src="utils.js"></script>
+  <script defer src="libs/qrcode.js"></script>
+  <script defer src="popup.js"></script>
 </body>
 </html>

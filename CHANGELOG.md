@@ -4,7 +4,40 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2.4.0] - 2026-11-20
+
+> 發佈日期：2026-11-20
+
+### Performance (效能優化)
+- **本地離線字體架構 (Zero-Network Local Font Architecture)**: 將英數 `JetBrains Mono` 變數字體直接打包進 `fonts/jetbrains-mono-latin.woff2`（約 31 KB），並於 `styles/fonts.css` 搭配 `local('Noto Sans TC')` 與系統原生繁中字體堆疊，徹底移除外部 Google Fonts（`fonts.googleapis.com` / `fonts.gstatic.com`）連線，達到 0ms 離線秒開。
+- **彈窗平行初始化與延遲載入 (Parallel Startup & Lazy Loading)**: 平行合併 `chrome.storage.sync`、`chrome.storage.local` 與 `chrome.sessions.getRecentlyClosed` 讀取並移除啟動時多餘寫入；僅於切換至「縮短網址」分頁時才載入歷史紀錄，先立即渲染清單再於背景以並發上限（4）漸進補上統計數字；為 Favicon 加上 `loading="lazy"` 與 `decoding="async"`。
+
+### Security & Privacy (安全性與隱私強化)
+- **權限收斂與最小化授權 (Permission Hardening)**: 移除不必要的 `web_accessible_resources`（`<all_urls>` 暴露 `libs/qrcode.js`）；修正設定頁預設網域誤觸 `https://*/*` 萬用權限請求，改為僅針對使用者填寫的自訂 `https://` API Origin 請求單一網域權限。保留 `tabs` 權限以確保 `chrome.sessions.getRecentlyClosed()` 能正常顯示已關閉分頁標題、網址與圖示。
+- **零第三方 Favicon 外洩與 SVG 防護**: 移除 `google.com/s2/favicons` 外部代理請求，僅使用 Chrome 本地回傳的 `favIconUrl` 或套件內建圖示，並阻擋 `data:image/svg+xml`。
+- **XSS 防護強化**: 以安全 DOM API（`document.createElement`、`textContent`、`.value`）與 `http(s):` 協定驗證取代 Popup 與 History 頁面中不受信任的 `innerHTML` 拼接。
+- **全新安裝限定示範憑證**: 預設公開示範 Token 僅在 `onInstalled` 且 `reason === 'install'` 時寫入，擴充功能更新時不再覆蓋使用者已清空或自訂的 API Token。
+
+### Fixed & Improved (穩定性與功能改進)
+- **本機儲存遷移與並發防覆寫 (`chrome.storage.local` 500 筆)**: 將短網址歷史紀錄由 `chrome.storage.sync`（單鍵 8 KB 上限）遷移至 `chrome.storage.local`（上限 500 筆），升級時自動單次遷移舊資料並容錯重試；透過 `navigator.locks` 與原子更新函式（`prependHistoryItem`、`updateHistoryItem`、`removeHistoryItem`、`mergeHistoryStats`）避免並發寫入互相覆寫，並加入跨分頁 `chrome.storage.onChanged` 即時同步。
+- **多後端 Origin 路由與逾時保護**: 每筆紀錄保存 `apiOrigin`，於 `utils.js` 統一依來源網域路由 Stats / Edit / Delete 請求與憑證（未知來源採 fail-closed 僅刪本機不誤送主 API）；全面加上 8 秒 `AbortController` 請求逾時、主備援自動切換與 `204 No Content` 回應相容。
+- **設定頁閃退修復與嚴格驗證**: 修復 `options.js` 啟動時的 TDZ `ReferenceError`，強制 API 端點須為有效 `https://` 網址，修正暗色模式錯誤訊息對比度與語系切換細節。
+- **MV3 背景代理與 UI/UX 打磨**: 將彈窗縮短網址與「搜尋篩選後全部還原」委派至 `background.js` 避免視窗關閉中斷；以內嵌狀態列與雙擊確認取代 `alert()`/`confirm()`；加入縮短與 `F5` 重新整理統計重入鎖防止按鈕文案毀損；歷史頁改用穩定 `itemKey` 避免搜尋篩選時編輯／刪除錯位；刪除 QR 對應短網址或背景同步變更時自動隱藏過時 QR；補齊暗色模式標籤樣式、右下角堆疊 Toast 與 `prefers-reduced-motion` 支援。
+- **測試與上架打包工作流**: 新增 `tests/extension.test.mjs` 自動化測試與 `scripts/package.sh` Chrome Web Store 打包腳本，修復 `README.md` 衝突標記並清理 6 份過時 v1.x 文件。
+
+### Chrome Web Store 更新說明
+```text
+v2.4.0（2026-11-20）更新內容：
+- 彈窗開啟效能優化：將 JetBrains Mono 字型本地打包並搭配系統繁中字體，全面移除外部 Google Fonts 與第三方 Favicon 請求，達成離線 0ms 秒開。
+- 歷史紀錄儲存升級：遷移至本機儲存支援最多 500 筆紀錄，並支援多自訂後端來源路由、跨分頁即時同步與並發寫入保護。
+- 安全性與穩定性修復：修復設定頁啟動異常與最小化自訂網域權限申請、強化 XSS 與請求逾時防護，並優化暗色模式對比度與批次還原體驗。
+```
+
+---
+
 ## [2.3.0] - 2026-10-24
+
+> 發佈日期：2026-10-24
 
 ### Added (新增 / 核心功能升級)
 - **頂部雙分頁導航架構 (Segmented Tab Navigation)**:
@@ -46,6 +79,8 @@ All notable changes to this project will be documented in this file.
 ---
 
 ## [2.2.0] - 2026-07-21
+
+> 發佈日期：2026-07-21
 
 ### Fixed (修復)
 - **Options Page Launch Crash (修復設定頁面閃退)**: Resolved a critical runtime `TypeError: Cannot set properties of null` where [options.js](file:///Users/david/git/tbdavid2019/chrome-shorturl/options.js) attempted to load settings into a commented-out primary token input. Restored the field in [options.html](file:///Users/david/git/tbdavid2019/chrome-shorturl/options.html) with a secure, modernized design.
