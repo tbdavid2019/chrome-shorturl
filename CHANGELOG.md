@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2.5.0] - 2026-12-20
+
+> 發佈日期：2026-12-20
+
+### Security & Privacy (安全性與隱私對齊)
+- **切換主預設端點為 `glsoft.ai`**: 將預設 API 端點（`DEFAULT_BASE_URL`）改為 `https://glsoft.ai/api/link/create`，保留 `https://aiurl.tw/api/link/create` 為備援佔位與預設主機權限；移除原先硬編碼給 `aiurl.tw` 的 `DEFAULT_PUBLIC_TOKEN`，避免跨服務誤送憑證。
+- **執行期強制 HTTPS API 與回應驗證**: `utils.js` 與 `history.js` 改以 `isSafeHttpsUrl` 檢查所有 API 端點，阻擋以明文 `http://` 傳送 Bearer Token；嚴格驗證回傳的 `data.link.slug`（拒絕 `/`、`\`、`?`、`#`、`@`、`..` 與控制字元）及 `editShortUrl` 回傳的 `shortLink` Origin 一致性。
+- **Favicon 與標題隱私補強**: 已關閉分頁 favicon 限制僅允許 `https://` 或有大小上限的點陣 `data:` URI（拒絕 `http://` 與 SVG），並強制加上 `referrerPolicy="no-referrer"`；右鍵「縮短連結網址」不再自動上傳宿主頁面 `tab.title` 作為 API `comment`；同步更新 `PRIVACY.md` 如實揭露所有儲存鍵與請求行為。
+- **網址正規化強化**: `normalizeHttpUrl` 拒絕控制字元、開頭 `//`、`javascript:1` / `data:123` 等保留協定誤判與超長網址，並加上儲存配額裁切保護。
+
+### Fixed & Improved (正確性、併發與容錯)
+- **修正 `getUrlStats` 假零覆寫快取**: 失敗或 `PROVIDER_MISMATCH` 時改回傳 `null` / 失敗詳情（不再回傳 `{0,0,0}`），`mergeHistoryStats` 跳過失敗項目並保留快取數據；`history.js` 誠實顯示「已更新／失敗／略過」筆數。
+- **容錯與逾時補強**: `fetchResponseTextWithTimeout` 將逾時保護延伸至 body 讀取結束並支援外部 `AbortSignal`；`shortenUrlWithFallback` 僅於網路錯誤、逾時、429 或 5xx 時切換備援（不再於 400/401/409 盲目外流）；`deleteShortUrl` 遇 HTTP 404 視為遠端已移除並允許刪除本機紀錄；`parseOptionalJsonText` 不再靜默吞掉無效 200 JSON 回應。
+- **資料一致性與背景代理**: `migrateHistoryUnlocked` 於補齊遺失 `id` 後立即回寫；修正 `prependHistoryItem` 展開順序避免覆蓋預設 `id`/`apiOrigin`；`?edit=` 深連結優先以穩定 `id` 配對；編輯表單開啟期間若背景更新紀錄，取消編輯時自動重繪；`background.js` 加入 `sender.id` 檢查、縮網址請求去重、`languagePreference` 語系同步與真實的 `restoreSessions` 結果回報；所有初始化與背景 `storage.sync.get` 補齊 `try/catch`。
+- **操作防連點與錯誤訊息本地化**: `createConfirmController` 防止確認期間連點重入；History 編輯 Save 按鈕於請求期間禁用；HTTP 400/401/403/404/409/429/5xx 轉譯為可執行的中英文錯誤說明。
+
+### Design, A11y & Responsive (視覺、無障礙與架構整理)
+- **抽出共用 `styles/theme.css` 與統一品牌圖示**: 消除 3 頁重複色票與漂移；重繪 `icons/icon.svg` 並重新輸出 16/48/128 PNG，統一暖黃 `#ffb010` + 深海藍 `#17324d` 雙功能識別；`manifest.json` 的 `default_title` 改為 `__MSG_extName__`。
+- **WCAG 對比度與響應式修正**: 暗色模式危險按鈕改用 `#a9471d`（對比度 `5.82:1`，原 `4.03:1`）並提升表單邊框對比度；修復 `options.html` 密碼框缺少 `padding-right` 導致眼睛圖示蓋字；將 `history.html` 的 fixed 導航鈕改為正常 flex 頂欄消除窄螢幕重疊；補齊三頁 `@media` 響應式佈局與明確 `transition` 屬性（移除 `transition: all`）。
+- **無障礙與 UX 細節**: 補齊 `<html lang>` 與動態切換、`aria-label`/`aria-pressed`、完整 `tablist`/`tabpanel` 與方向鍵切換、`:focus-visible` 外框、錯誤 `role="alert"`、靜態主題切換預設圖示、獨立「搜尋無結果」空狀態與清除搜尋鈕、區分「清除本機」與遠端刪除語意、`Escape` 關閉編輯表單、子分頁點擊單獨開啟分頁、History 頁新增語系切換與實際到期時間／已過期標示、Options 新增「測試連線」與相容端點說明，並移除 emoji 混用。
+- **清理死資產與強化測試打包**: 移除未引用的 `libs/qrcode.mjs`、`icons/image.png`、`icons/image2.png` 與 `icons/icon.png`；新增 `.env.example`（支援 `GLSOFT_PUBLIC_TOKEN` 主預設與 `AIURL_PUBLIC_TOKEN` 備援）並強化 `.gitignore`（忽略 `.env`、`.env.*` 與 `/package/`）；`scripts/package.sh` 改為在暫存目錄安全注入 `.env` 兩組公開 token（不修改原始碼 `background.js`），通過 `node --test` 後輸出至 `package/chrome-shorturl-v<version>.zip`；同步補強 `_locales/en/messages.json`、`README.md` 與 `tests/extension.test.mjs`。
+
+---
+
 ## [2.4.0] - 2026-11-20
 
 > 發佈日期：2026-11-20

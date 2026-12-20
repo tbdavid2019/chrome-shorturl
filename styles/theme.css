@@ -1,0 +1,190 @@
+/* Shared design tokens and base craft rules for Popup, Options, and History */
+:root {
+  /* Brand Color System */
+  --saffron: #ffb010;
+  --saffron-hover: #f2a600;
+  --deep-blue: #17324d;
+  --deep-blue-hover: #0f2235;
+  --clay: #a9471d;
+  --clay-hover: #8f3b17;
+  --warm-cream: #fff9e8;
+  --canvas: #fff0cc;
+  --ink: #2b251a;
+
+  /* Semantic Tokens - Light Mode */
+  --bg: var(--canvas);
+  --card: var(--warm-cream);
+  --border: #d9bf82;
+  --text: var(--ink);
+  --text-emphasis: var(--ink);
+  --text-muted: #594e36; /* 7.78:1 on --card */
+  --primary: var(--saffron);
+  --primary-hover: var(--saffron-hover);
+  --primary-text: var(--ink); /* 8.30:1 on --saffron */
+  --secondary: var(--deep-blue);
+  --secondary-hover: var(--deep-blue-hover);
+  --secondary-text: #ffffff; /* 13.13:1 on --deep-blue */
+  --danger: var(--clay);
+  --danger-hover: var(--clay-hover);
+  --danger-text: #ffffff; /* 5.82:1 on --clay */
+  --error-text: #963c16; /* 6.4:1 on --card */
+
+  --input-bg: #fffefa;
+  --input-border: #967f4d; /* >= 3.8:1 non-text contrast on --input-bg */
+  --item-bg: #fffefa;
+  --pill-bg: #fff4d6;
+  --toggle-bg: #fffefa;
+  --tag-bg: #ffebb8;
+  --tag-color: #7b4200;
+  --focus-ring: #17324d;
+  --focus-glow: rgba(255, 176, 16, 0.45);
+  --shadow: 0 4px 16px rgba(43, 37, 26, 0.08);
+  --shadow-sm: 0 2px 8px rgba(43, 37, 26, 0.06);
+
+  --result-bg: #fff4d6;
+  --result-border: #c9ab68;
+  --result-color: var(--deep-blue);
+
+  --closed-tab-bg: #fffefa;
+  --closed-tab-bg-hover: #fff0cc;
+  --closed-tab-border: #d9bf82;
+  --closed-tab-title: var(--ink);
+  --closed-tab-url: #594e36;
+  --closed-tab-time: #6b5f44;
+  --font: var(--font-sans);
+}
+
+[data-theme="dark"] {
+  --bg: #0c1927;
+  --card: #13273c;
+  --border: #2a496a;
+  --text: #fff9e8;
+  --text-emphasis: #ffffff;
+  --text-muted: #cbd5e1; /* 10.23:1 on --card */
+  --primary: #ffb010;
+  --primary-hover: #f2a600;
+  --primary-text: #0c1927; /* 9.6:1 on --saffron */
+  --secondary: #1f4268;
+  --secondary-hover: #295383;
+  --secondary-text: #fff9e8;
+  --danger: #a9471d; /* 5.82:1 with #ffffff */
+  --danger-hover: #8f3b17;
+  --danger-text: #ffffff;
+  --error-text: #ffad88; /* 7.9:1 on --card */
+
+  --input-bg: #1b3450;
+  --input-border: #5c82ad; /* >= 3.4:1 non-text contrast on --input-bg */
+  --item-bg: #162a3f;
+  --pill-bg: #1b3450;
+  --toggle-bg: #162a3f;
+  --tag-bg: rgba(255, 176, 16, 0.2);
+  --tag-color: #ffb010;
+  --focus-ring: #ffb010;
+  --focus-glow: rgba(255, 176, 16, 0.45);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.28);
+
+  --result-bg: #17324d;
+  --result-border: #ffb010;
+  --result-color: #ffb010;
+
+  --closed-tab-bg: #162a3f;
+  --closed-tab-bg-hover: #1e3650;
+  --closed-tab-border: #2a496a;
+  --closed-tab-title: #fff9e8;
+  --closed-tab-url: #cbd5e1;
+  --closed-tab-time: #94a3b8;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  background-color: var(--bg);
+  color: var(--text);
+  margin: 0;
+  caret-color: var(--primary);
+}
+
+::selection {
+  background: rgba(255, 176, 16, 0.32);
+  color: var(--ink);
+}
+
+[data-theme="dark"] ::selection {
+  background: rgba(255, 176, 16, 0.35);
+  color: #fff9e8;
+}
+
+a {
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.confirming {
+  background: var(--danger) !important;
+  color: var(--danger-text) !important;
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 2px var(--focus-glow);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(89, 78, 54, 0.32);
+  border-radius: 99px;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(203, 213, 225, 0.25);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(89, 78, 54, 0.5);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(203, 213, 225, 0.42);
+}
+
+/* Crisp icons inside buttons & labels */
+.ui-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}

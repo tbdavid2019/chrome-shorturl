@@ -468,7 +468,7 @@ const flushMicrotasks = () => new Promise(resolve => setTimeout(resolve, 20));
 test('manifest, local assets, HTML parity, and docs hygiene', () => {
   const manifest = JSON.parse(readRepoFile('manifest.json'));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '2.4.0');
+  assert.equal(manifest.version, '2.5.0');
   assert.equal(manifest.web_accessible_resources, undefined);
   assert.deepEqual(manifest.permissions, [
     'contextMenus',
@@ -488,16 +488,37 @@ test('manifest, local assets, HTML parity, and docs hygiene', () => {
   for (const htmlFile of ['popup.html', 'options.html', 'history.html']) {
     const html = readRepoFile(htmlFile);
     assert.ok(html.includes('href="styles/fonts.css"'), `${htmlFile} must link styles/fonts.css`);
+    assert.ok(html.includes('href="styles/theme.css"'), `${htmlFile} must link styles/theme.css`);
     assert.equal(/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(html), false, `${htmlFile} must not contact Google Fonts`);
     assert.equal(/onload=|onclick=/.test(html), false, `${htmlFile} must not have inline handlers`);
+    assert.ok(/<html\s+lang="/.test(html), `${htmlFile} must declare html lang`);
+  }
+
+  assert.equal(manifest.action.default_title, '__MSG_extName__');
+  const enMsgs = JSON.parse(readRepoFile('_locales/en/messages.json'));
+  const zhMsgs = JSON.parse(readRepoFile('_locales/zh_TW/messages.json'));
+  assert.deepEqual(Object.keys(enMsgs).sort(), Object.keys(zhMsgs).sort());
+
+  // Unused dead assets must stay removed
+  for (const deadFile of ['libs/qrcode.mjs', 'icons/image.png', 'icons/image2.png', 'icons/icon.png']) {
+    assert.equal(fs.existsSync(path.join(ROOT_DIR, deadFile)), false, `${deadFile} should be removed`);
   }
 
   const popupHtml = readRepoFile('popup.html');
   assert.ok(popupHtml.includes('.history-stats'), 'popup.html must style .history-stats');
   assert.ok(popupHtml.includes('.history-actions'), 'popup.html must style .history-actions');
 
+  const gitignore = readRepoFile('.gitignore');
+  assert.ok(/^\.env$/m.test(gitignore), '.gitignore must ignore .env');
+  assert.ok(/^\/package\/$/m.test(gitignore), '.gitignore must ignore /package/');
+  const envExample = readRepoFile('.env.example');
+  assert.ok(envExample.includes('GLSOFT_PUBLIC_TOKEN=your_glsoft_public_token_here'), '.env.example must contain GLSOFT_PUBLIC_TOKEN placeholder');
+  assert.ok(envExample.includes('AIURL_PUBLIC_TOKEN=your_aiurl_public_token_here'), '.env.example must contain AIURL_PUBLIC_TOKEN placeholder');
+  assert.ok(readRepoFile('scripts/package.sh').includes('OUT_DIR="package"'), 'scripts/package.sh must output into package/');
+
   const readme = readRepoFile('README.md');
   assert.equal(/<<<<<<<|=======|>>>>>>>/.test(readme), false, 'README.md must have no merge conflict markers');
+  assert.ok(readRepoFile('CHANGELOG.md').includes('## [2.5.0]'), 'CHANGELOG.md must document 2.5.0');
   assert.ok(readRepoFile('CHANGELOG.md').includes('## [2.4.0]'), 'CHANGELOG.md must document 2.4.0');
 });
 
@@ -548,11 +569,65 @@ test('utils.js: HTTPS/SVG favicon guards, timeout failover, resilient migration,
   vm.runInNewContext(readRepoFile('utils.js'), sandbox, { filename: 'utils.js' });
   const utils = sandbox.ShortUrlUtils;
 
-  // Favicon safety: reject svg+xml, allow png data URI
+  // Favicon safety: reject svg+xml and plaintext http://, allow png data URI and https://
   assert.equal(utils.isSafeFaviconUrl('data:image/svg+xml;base64,PHN2Zz4='), false);
   assert.equal(utils.isSafeFaviconUrl('data:image/png;base64,AAA='), true);
+  assert.equal(utils.isSafeFaviconUrl('http://example.com/favicon.ico'), false);
+  assert.equal(utils.isSafeFaviconUrl('https://example.com/favicon.ico'), true);
   assert.equal(utils.isSafeHttpsUrl('http://localhost:3000'), false);
   assert.equal(utils.isSafeHttpsUrl('https://short.example.com/api/link/create'), true);
+  assert.equal(utils.DEFAULT_BASE_URL, 'https://glsoft.ai/api/link/create');
+
+  // normalizeHttpUrl rejects dangerous schemes and control chars
+  for (const bad of ['javascript:1', 'data:123', 'file:123', 'java\nscript:alert(1)', '///evil.com']) {
+    assert.throws(() => utils.normalizeHttpUrl(bad), `Expected normalizeHttpUrl to reject: ${JSON.stringify(bad)}`);
+  }
+
+  // Runtime HTTPS enforcement & slug/origin validation
+  assert.throws(() => utils.deriveApiEndpoint('http://insecure.example/api/link/create', '/api/link/edit'));
+  assert.equal(utils.resolveProviderForShortUrl('http://insecure.example/a', { baseUrl: 'http://insecure.example/api/link/create', token: 't' }), null);
+  assert.equal(utils.isValidSlug('../evil'), false);
+  assert.equal(utils.isValidSlug('a/b'), false);
+  assert.equal(utils.isValidSlug('good-slug_1'), true);
+
+  // getUrlStats returns null on mismatch/error (never masks failures as 0/0/0)
+  const mismatchStats = await utils.getUrlStats('https://unknown.example/x', chromeEnv.syncStore);
+  assert.equal(mismatchStats, null);
+
+  // Deterministic 4xx (400/401/409) must NOT fail over to backup API
+  let backupCalledOn401 = false;
+  const origFetch = sandbox.fetch;
+  sandbox.fetch = async (url) => {
+    if (String(url).startsWith('https://primary.example')) return { ok: false, status: 401, text: async () => '{"error":"bad token"}' };
+    backupCalledOn401 = true;
+    return { ok: true, text: async () => JSON.stringify({ link: { slug: 'should-not-run' } }) };
+  };
+  await assert.rejects(() => utils.shortenUrlWithFallback({
+    url: 'https://example.com/no-leak',
+    baseUrl: 'https://primary.example/api/link/create',
+    token: 'bad-tok',
+    backupUrl: 'https://backup.example/api/link/create',
+    backupToken: 'bak-tok'
+  }));
+  assert.equal(backupCalledOn401, false);
+
+  // deleteShortUrl treats 404 as REMOTE_NOT_FOUND so local deletion is unblocked
+  sandbox.fetch = async () => ({ ok: false, status: 404, text: async () => '' });
+  const del404 = await utils.deleteShortUrl({
+    item: { short: 'https://backup.example/gone', apiOrigin: 'https://backup.example' },
+    settings: chromeEnv.syncStore
+  });
+  assert.equal(del404.deletedRemote, false);
+  assert.equal(del404.reason, 'REMOTE_NOT_FOUND');
+
+  // editShortUrl rejects cross-origin shortLink response
+  sandbox.fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ shortLink: 'https://phish.example/evil' }) });
+  await assert.rejects(() => utils.editShortUrl({
+    item: { short: 'https://backup.example/bk1', apiOrigin: 'https://backup.example' },
+    newUrl: 'https://ok.example',
+    settings: chromeEnv.syncStore
+  }));
+  sandbox.fetch = origFetch;
 
   // Migration transient failure MUST NOT mark historyMigratedFromSync = true
   const firstAttempt = await utils.migrateHistoryIfNeeded();
@@ -592,14 +667,25 @@ test('utils.js: HTTPS/SVG favicon guards, timeout failover, resilient migration,
   });
   assert.equal(edited.short, 'https://backup.example/bk2');
 
-  // mergeHistoryStats preserves concurrent insertions
-  await utils.prependHistoryItem({ id: 'concurrent-1', short: 'https://primary.example/new', original: 'https://n.example', createdAt: 500 });
+  // mergeHistoryStats preserves concurrent insertions and ignores null entries
+  await utils.prependHistoryItem({ id: undefined, apiOrigin: '', short: 'https://primary.example/new', original: 'https://n.example', createdAt: 500 });
   const merged = await utils.mergeHistoryStats({
-    [utils.getHistoryItemKey(secondAttempt[0])]: { visits: 7, visitors: 3, referers: 1 }
+    [utils.getHistoryItemKey(secondAttempt[0])]: { visits: 7, visitors: 3, referers: 1 },
+    'concurrent-1': null
   });
   assert.equal(merged.length, 2);
-  assert.equal(merged[0].id, 'concurrent-1');
+  assert.ok(merged[0].id, 'prependHistoryItem must keep generated id even when entry.id is undefined');
+  assert.equal(merged[0].apiOrigin, 'https://primary.example', 'prependHistoryItem must derive apiOrigin when entry.apiOrigin is empty');
   assert.equal(merged[1].stats.visits, 7);
+
+  // migrateHistoryUnlocked persists backfilled IDs even after migration flag is set
+  await chromeEnv.chromeMock.storage.local.set({
+    historyMigratedFromSync: true,
+    history: [{ short: 'https://primary.example/no-id', original: 'https://a.example', createdAt: 1 }]
+  });
+  const afterBackfill = await utils.getHistory();
+  assert.ok(afterBackfill[0].id);
+  assert.equal(chromeEnv.localStore.history[0].id, afterBackfill[0].id);
 });
 
 test('options.js: no wildcard https://*/* trap on defaults, rejects http:// and empty baseUrl, requests exact origin', async () => {
@@ -696,7 +782,7 @@ test('background.js: update never re-injects demo token, handles shortenUrl/rest
   await flushMicrotasks();
   assert.equal(chromeEnv.syncStore.token, '');
 
-  // Fresh install seeds only if empty (verify with separate empty sync store)
+  // Fresh install seeds glsoft.ai baseUrl only (no cross-service aiurl.tw demo token seeded)
   const freshEnv = createChromeMock({}, {});
   const freshSandbox = { ...sandbox, chrome: freshEnv.chromeMock };
   freshSandbox.self = freshSandbox;
@@ -707,8 +793,10 @@ test('background.js: update never re-injects demo token, handles shortenUrl/rest
     fn({ reason: 'install' });
   }
   await flushMicrotasks();
-  assert.equal(freshEnv.syncStore.baseUrl, 'https://aiurl.tw/api/link/create');
-  assert.ok(freshEnv.syncStore.token);
+  assert.equal(freshEnv.syncStore.baseUrl, 'https://glsoft.ai/api/link/create');
+  assert.equal(freshEnv.syncStore.token, undefined);
+  assert.equal(freshEnv.syncStore.backupUrl, undefined);
+  assert.equal(freshEnv.syncStore.backupToken, undefined);
 
   // Runtime shortenUrl message fails over to backup & persists apiOrigin to local storage
   const msgHandler = chromeEnv.messageListeners[0];
@@ -720,14 +808,23 @@ test('background.js: update never re-injects demo token, handles shortenUrl/rest
   assert.equal(msgReply.shortLink, 'https://backup.example/msg1');
   assert.equal(chromeEnv.localStore.history[0].apiOrigin, 'https://backup.example');
 
-  // Context menu click on chrome:// tab notifies manual-copy truthfully
+  // Context menu click on chrome:// tab notifies manual-copy truthfully & omits host tab.title comment on link right-click
   const onClick = chromeEnv.chromeMock.contextMenus._onClicked[0];
   await onClick(
     { menuItemId: 'shorten-url', linkUrl: 'https://example.org/article' },
-    { id: 9, url: 'chrome://settings', title: 'Settings' }
+    { id: 9, url: 'chrome://settings', title: 'Private Host Title' }
   );
   await flushMicrotasks();
   assert.ok(chromeEnv.notificationCalls[0].message.includes('open History to copy'));
+  assert.equal(chromeEnv.localStore.history[0].comment, '');
+
+  // restoreSessions reports truthful restoredCount/failedCount
+  const restoreReply = await new Promise((resolve) => {
+    msgHandler({ action: 'restoreSessions', sessionIds: ['valid-1', '', null] }, {}, resolve);
+  });
+  assert.equal(restoreReply.ok, true);
+  assert.equal(restoreReply.restoredCount, 1);
+  assert.equal(restoreReply.failedCount, 0);
 });
 
 test('popup.js: filtered Restore All, double-click lock, origin-routed delete, stale QR clear, QR try/catch, zero external fonts', async () => {

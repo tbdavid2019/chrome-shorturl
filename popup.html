@@ -1,152 +1,34 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Shorten and Restore URL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="popupTitle">Undo Closed Tabs & Short URL</title>
   <meta name="theme-color" content="#FFB010">
   <link rel="stylesheet" href="styles/fonts.css">
+  <link rel="stylesheet" href="styles/theme.css">
   <style>
-    :root {
-      /* Brand Color System (david888.com & 2md.aiurl.tw) */
-      --saffron: #ffb010;
-      --saffron-hover: #f2a600;
-      --deep-blue: #17324d;
-      --deep-blue-hover: #0f2235;
-      --clay: #a9471d;
-      --clay-hover: #8f3b17;
-      --warm-cream: #fff9e8;
-      --canvas: #fff0cc;
-      --ink: #2b251a;
-
-      /* Semantic Tokens - Light Mode */
-      --bg: var(--canvas);
-      --card: var(--warm-cream);
-      --card-border: #ddc58b;
-      --shell-bg: rgba(255, 249, 232, 0.75);
-      --shell-border: #ddc58b;
-      --border: #ddc58b;
-      --shadow: 0 2px 8px rgba(43, 37, 26, 0.06);
-
-      --primary: var(--saffron);
-      --primary-hover: var(--saffron-hover);
-      --primary-text: var(--ink); /* WCAG AAA 8.3:1 contrast */
-      --secondary: var(--deep-blue);
-      --secondary-hover: var(--deep-blue-hover);
-      --secondary-text: #ffffff; /* WCAG AAA 11.5:1 contrast */
-      --danger: var(--clay);
-      --danger-hover: var(--clay-hover);
-      --danger-text: #ffffff; /* WCAG AA 5.8:1 contrast */
-
-      --text: var(--ink);
-      --text-emphasis: var(--ink);
-      --text-muted: #594e36; /* WCAG AA 6.2:1 contrast */
-      --input-bg: #fffefa;
-      --input-border: #c8b078;
-      --focus-ring: rgba(255, 176, 16, 0.45);
-
-      --result-bg: #fff4d6;
-      --result-border: #e2c47c;
-      --result-color: var(--deep-blue);
-
-      --closed-tab-bg: #fffefa;
-      --closed-tab-bg-hover: #fff0cc;
-      --closed-tab-border: #e2ce9f;
-      --closed-tab-title: var(--ink);
-      --closed-tab-url: #594e36;
-      --closed-tab-time: #7a6c4d;
-
-      --item-bg: #fffefa;
-      --pill-bg: #fff4d6;
-      --toggle-bg: #fffefa;
-      --tag-bg: #ffebb8;
-      --tag-color: #7b4200;
-    }
-
-    [data-theme="dark"] {
-      /* Semantic Tokens - Dark Mode (david888.com) */
-      --bg: #0c1927;
-      --card: #13273c;
-      --card-border: #233e5c;
-      --shell-bg: #0f1f30;
-      --shell-border: #233e5c;
-      --border: #233e5c;
-      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-
-      --primary: #ffb010;
-      --primary-hover: #f2a600;
-      --primary-text: #0c1927; /* WCAG AAA on #ffb010 */
-      --secondary: #1f4268;
-      --secondary-hover: #295383;
-      --secondary-text: #fff9e8;
-      --danger: #cf5c2a;
-      --danger-hover: #b84a1d;
-      --danger-text: #ffffff;
-
-      --text: #fff9e8;
-      --text-emphasis: #ffffff;
-      --text-muted: #cbd5e1; /* WCAG AAA 9.1:1 on dark */
-      --input-bg: #1b3450;
-      --input-border: #2d5178;
-      --focus-ring: rgba(255, 176, 16, 0.45);
-
-      --result-bg: #17324d;
-      --result-border: #ffb010;
-      --result-color: #ffb010;
-
-      --closed-tab-bg: #162a3f;
-      --closed-tab-bg-hover: #1e3650;
-      --closed-tab-border: #233e5c;
-      --closed-tab-title: #fff9e8;
-      --closed-tab-url: #cbd5e1;
-      --closed-tab-time: #94a3b8;
-
-      --item-bg: #162a3f;
-      --pill-bg: #1b3450;
-      --toggle-bg: #162a3f;
-      --tag-bg: rgba(255, 176, 16, 0.2);
-      --tag-color: #ffb010;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body { 
-      width: 360px; 
+    html,
+    body {
+      width: 360px;
       height: 580px;
-      padding: 0; 
-      font-family: var(--font-sans);
-      font-size: 14px;
-      line-height: 1.5;
-      background: var(--bg);
+      padding: 0;
       margin: 0;
       overflow: hidden;
-      color: var(--text);
     }
 
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    @media (min-width: 380px) {
+      html,
+      body {
+        width: 100%;
+      }
     }
-    
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    
-    ::-webkit-scrollbar-thumb {
-      background: rgba(89, 78, 54, 0.25);
-      border-radius: 99px;
-    }
-    
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(89, 78, 54, 0.45);
-    }
-    
+
     .container {
-      background: radial-gradient(circle at 50% 0%, rgba(255, 176, 16, 0.08), transparent 50%), var(--bg);
+      background: var(--bg);
       padding: 12px;
       height: 100%;
-      box-sizing: border-box;
+      width: 100%;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -159,32 +41,42 @@
       align-items: center;
       padding: 0 2px;
       margin-bottom: 8px;
+      flex-shrink: 0;
     }
 
     .app-title {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--text-emphasis);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      margin: 0;
+    }
+
+    .app-brand-mark {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      flex-shrink: 0;
     }
 
     .icon-btn {
-      background: none;
-      border: none;
-      font-size: 16px;
+      background: transparent;
+      border: 1px solid transparent;
       cursor: pointer;
       color: var(--text-emphasis);
-      padding: 4px 8px;
+      width: 32px;
+      height: 32px;
       border-radius: 8px;
-      transition: background 0.15s ease;
-      display: flex;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
     }
     .icon-btn:hover {
       background: var(--pill-bg);
+      border-color: var(--border);
     }
 
     /* Nav Segmented Control */
@@ -214,7 +106,7 @@
       font-family: inherit;
       color: var(--text-muted);
       background: transparent;
-      transition: all 0.18s ease;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
     .nav-segment:hover {
       color: var(--text);
@@ -222,22 +114,22 @@
     .nav-segment.active {
       background: var(--card);
       color: var(--text);
-      box-shadow: 0 2px 6px rgba(43, 37, 26, 0.08);
+      box-shadow: var(--shadow-sm);
     }
     [data-theme="dark"] .nav-segment.active {
-      background: var(--card);
       color: var(--primary);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     }
 
     .nav-badge {
       background: var(--tag-bg);
       color: var(--tag-color);
-      font-size: 12px;
+      font-size: 11px;
       padding: 1px 6px;
       border-radius: 999px;
       font-weight: 700;
-      line-height: 1.2;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Panels Container */
@@ -262,9 +154,9 @@
     .hero-restore-btn {
       background: var(--primary);
       color: var(--primary-text);
-      padding: 11px 13px;
+      padding: 10px 12px;
       border-radius: 10px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       border: none;
@@ -272,31 +164,33 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      transition: all 0.15s ease;
-      box-shadow: 0 3px 10px rgba(255, 176, 16, 0.25);
+      transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 3px 10px rgba(255, 176, 16, 0.22);
       margin-bottom: 10px;
       flex-shrink: 0;
+      font-family: inherit;
     }
     .hero-restore-btn:hover {
       background: var(--primary-hover);
       transform: translateY(-1px);
-      box-shadow: 0 5px 14px rgba(255, 176, 16, 0.35);
+      box-shadow: 0 5px 14px rgba(255, 176, 16, 0.32);
     }
     .hero-restore-btn:active {
       transform: translateY(0);
     }
 
     .kbd-badge {
-      background: rgba(43, 37, 26, 0.15);
+      background: rgba(43, 37, 26, 0.14);
       color: var(--ink);
-      padding: 2px 7px;
+      padding: 2px 6px;
       border-radius: 5px;
-      font-size: 12px;
+      font-size: 11px;
       font-family: var(--font-mono);
       font-weight: 600;
+      white-space: nowrap;
     }
     [data-theme="dark"] .kbd-badge {
-      background: rgba(12, 25, 39, 0.25);
+      background: rgba(12, 25, 39, 0.22);
       color: #0c1927;
     }
 
@@ -308,20 +202,19 @@
     }
     .search-input {
       width: 100%;
-      padding: 8px 12px 8px 32px;
+      padding: 8px 30px 8px 32px;
       border: 1px solid var(--input-border);
       border-radius: 8px;
       font-size: 13px;
       background: var(--input-bg);
       color: var(--text);
-      box-sizing: border-box;
       font-family: inherit;
-      transition: all 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .search-input:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--focus-ring);
+      box-shadow: 0 0 0 3px var(--focus-glow);
     }
     .search-icon {
       position: absolute;
@@ -333,12 +226,34 @@
       display: flex;
       align-items: center;
     }
+    .search-clear-btn {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .search-clear-btn:hover {
+      background: var(--pill-bg);
+      color: var(--text);
+    }
 
     /* Restore Toolbar */
     .restore-toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       margin-bottom: 8px;
       padding: 0 2px;
       flex-shrink: 0;
@@ -348,31 +263,46 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      border: none;
+      border: 1px solid transparent;
       padding: 5px 8px;
       border-radius: 6px;
       font-size: 12px;
       cursor: pointer;
       font-family: inherit;
       font-weight: 600;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
       min-height: 26px;
+      white-space: nowrap;
     }
-    .toolbar-btn:hover {
+    .toolbar-btn:hover:not(:disabled) {
       transform: translateY(-1px);
+    }
+    .toolbar-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
     }
     .toolbar-btn.info {
       background: var(--secondary);
       color: var(--secondary-text);
     }
-    .toolbar-btn.info:hover {
+    .toolbar-btn.info:hover:not(:disabled) {
       background: var(--secondary-hover);
+    }
+    .toolbar-btn.outline {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--input-border);
+    }
+    .toolbar-btn.outline:hover:not(:disabled) {
+      background: var(--pill-bg);
+      border-color: var(--primary);
     }
     .toolbar-btn.danger {
       background: var(--danger);
       color: var(--danger-text);
     }
-    .toolbar-btn.danger:hover {
+    .toolbar-btn.danger:hover:not(:disabled) {
       background: var(--danger-hover);
     }
 
@@ -387,22 +317,22 @@
       background: var(--closed-tab-bg);
       border: 1px solid var(--closed-tab-border);
       border-radius: 8px;
-      padding: 9px 11px;
+      padding: 9px 10px;
       margin-bottom: 7px;
       font-size: 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      transition: background 0.15s ease, transform 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
       cursor: pointer;
     }
     .closed-tab-item:hover {
       background: var(--closed-tab-bg-hover);
-      transform: translateY(-1px);
+      border-color: var(--primary);
     }
     .closed-tab-item.window-item {
-      border-left: 3px solid var(--primary);
+      border-color: var(--primary);
     }
 
     .closed-tab-info {
@@ -427,20 +357,22 @@
     }
     .closed-tab-time {
       color: var(--closed-tab-time);
-      font-size: 12px;
+      font-size: 11px;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .restore-btn {
       background: var(--secondary);
       color: var(--secondary-text);
       border: none;
-      padding: 5px 9px;
+      padding: 5px 8px;
+      min-height: 26px;
       border-radius: 6px;
       font-size: 12px;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s ease;
+      transition: background-color 0.15s ease;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -456,12 +388,14 @@
       border: 1px solid var(--border);
       color: var(--text-muted);
       border-radius: 4px;
-      padding: 3px 6px;
-      font-size: 12px;
+      padding: 2px 6px;
+      font-size: 11px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 3px;
+      font-family: inherit;
+      font-weight: 600;
     }
     .window-expand-btn:hover {
       color: var(--text);
@@ -470,10 +404,12 @@
 
     .window-tabs-preview {
       display: none;
-      margin-top: 6px;
-      padding-top: 6px;
-      border-top: 1px dashed var(--border);
-      gap: 4px;
+      margin: -2px 0 8px 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      gap: 3px;
       flex-direction: column;
     }
     .window-tabs-preview.open {
@@ -483,13 +419,26 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: left;
       font-size: 12px;
+      font-family: inherit;
       color: var(--text);
-      padding: 2px 4px;
+      padding: 4px 6px;
       border-radius: 4px;
+      cursor: pointer;
     }
     .sub-tab-item:hover {
-      background: rgba(255, 176, 16, 0.15);
+      background: rgba(255, 176, 16, 0.2);
+    }
+    .sub-tab-item:disabled {
+      cursor: default;
+      opacity: 0.7;
+    }
+    .sub-tab-item:disabled:hover {
+      background: transparent;
     }
     .sub-tab-title {
       overflow: hidden;
@@ -498,77 +447,87 @@
       flex: 1;
     }
 
-    /* Section Shells (Shorten Tab) */
-    .section-shell {
-      background: var(--shell-bg);
-      border: 1px solid var(--shell-border);
-      border-radius: 12px;
-      padding: 6px;
-      margin-bottom: 10px;
-      box-sizing: border-box;
-      box-shadow: var(--shadow);
-    }
-    
-    .section-core {
+    /* Flattened Single-Border Cards (Shorten Tab) */
+    .section-card {
       background: var(--card);
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 12px;
-      box-sizing: border-box;
+      margin-bottom: 10px;
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
     }
 
     .section-title {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text-emphasis);
-      margin-bottom: 10px;
+      margin: 0 0 8px 0;
       display: flex;
       align-items: center;
+      gap: 7px;
+    }
+
+    .btn-pair {
+      display: flex;
       gap: 8px;
     }
-    
-    .button { 
+
+    .button {
       background: var(--primary);
-      color: var(--primary-text); 
-      padding: 10px 14px; 
+      color: var(--primary-text);
+      padding: 9px 12px;
       border: 1px solid transparent;
       border-radius: 8px;
-      cursor: pointer; 
+      cursor: pointer;
       width: 100%;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       font-family: inherit;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      transition: all 0.15s ease;
-      min-height: 40px;
+      gap: 7px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      min-height: 38px;
+      white-space: nowrap;
     }
-    .button:hover { 
+    .button:hover:not(:disabled) {
       background: var(--primary-hover);
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(255, 176, 16, 0.25);
     }
-    .button:active {
+    .button:active:not(:disabled) {
       transform: translateY(0);
+    }
+    .button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
     }
 
     .button.secondary {
       background: var(--secondary);
       color: var(--secondary-text);
     }
-    .button.secondary:hover {
+    .button.secondary:hover:not(:disabled) {
       background: var(--secondary-hover);
-      box-shadow: 0 4px 12px rgba(23, 50, 77, 0.25);
+    }
+
+    .button.outline {
+      background: var(--pill-bg);
+      color: var(--text);
+      border-color: var(--input-border);
+    }
+    .button.outline:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--primary);
     }
 
     .qr-card {
       margin-top: 10px;
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px dashed var(--border);
-      background: var(--card);
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px dashed var(--input-border);
+      background: var(--item-bg);
     }
     .qr-card.hidden {
       display: none;
@@ -576,12 +535,12 @@
     .qr-code-wrapper {
       display: flex;
       justify-content: center;
-      padding: 8px 0 4px;
+      padding: 6px 0 4px;
     }
     .qr-link {
       display: block;
-      margin-top: 6px;
-      font-size: 13px;
+      margin-top: 4px;
+      font-size: 12px;
       color: var(--secondary);
       text-align: center;
       word-break: break-all;
@@ -592,41 +551,40 @@
     [data-theme="dark"] .qr-link {
       color: var(--primary);
     }
-    
-    .url-input { 
-      width: 100%; 
-      padding: 10px 12px; 
-      margin: 6px 0; 
+
+    .url-input {
+      width: 100%;
+      padding: 8px 11px;
+      margin: 4px 0 6px;
       border: 1px solid var(--input-border);
       border-radius: 8px;
-      font-size: 14px;
-      font-family: inherit;
+      font-size: 13px;
+      font-family: var(--font-mono);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
-      box-sizing: border-box;
       background: var(--input-bg);
       color: var(--text);
     }
     .url-input:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--focus-ring);
+      box-shadow: 0 0 0 3px var(--focus-glow);
     }
-    
+
     select.url-input {
-      padding: 10px 12px;
+      font-family: inherit;
       cursor: pointer;
     }
-    
-    .result { 
+
+    .result {
       background: var(--result-bg);
-      padding: 12px 14px; 
-      margin: 10px 0; 
+      padding: 10px 12px;
+      margin: 0 0 10px;
       border-radius: 8px;
       word-break: break-all;
       border: 1px solid var(--result-border);
       font-size: 13px;
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.45;
     }
     .result a {
       color: var(--result-color);
@@ -634,49 +592,52 @@
       font-weight: 700;
       text-decoration: underline;
     }
-    
-    .history-list { 
-      list-style: none; 
-      padding: 0; 
+
+    .history-list {
+      list-style: none;
+      padding: 0;
       margin: 0;
     }
-    .history-item { 
-      margin-bottom: 8px; 
+    .history-item {
+      margin-bottom: 8px;
       font-size: 13px;
       background: var(--item-bg);
-      padding: 10px 12px;
+      padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      box-shadow: var(--shadow);
+    }
+    .history-item:last-child {
+      margin-bottom: 0;
     }
     .history-content {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
     }
     .history-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
     }
     .history-title {
       font-weight: 700;
       color: var(--text-emphasis);
       font-size: 13px;
-      margin-bottom: 2px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .history-stats {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-muted);
       font-weight: 600;
       display: flex;
       align-items: center;
       gap: 4px;
+      font-variant-numeric: tabular-nums;
     }
     .history-actions {
       display: flex;
@@ -690,118 +651,115 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .history-item a { 
-      color: var(--secondary); 
+    .history-item a {
+      color: var(--secondary);
       font-family: var(--font-mono);
       text-decoration: none;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       flex: 1;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
     }
     [data-theme="dark"] .history-item a {
       color: var(--primary);
     }
-    
+
     .copy-btn {
       background: var(--secondary);
       color: var(--secondary-text);
       border: none;
-      padding: 5px 10px;
+      padding: 4px 10px;
+      min-height: 26px;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
       white-space: nowrap;
       font-family: inherit;
+      transition: background-color 0.15s ease;
     }
     .copy-btn:hover {
       background: var(--secondary-hover);
-      transform: translateY(-1px);
     }
     .copy-btn.copied {
       background: var(--primary);
       color: var(--primary-text);
     }
-    
+
     .mini-btn {
-      background: var(--secondary);
-      color: var(--secondary-text);
-      border: none;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--input-border);
       padding: 4px 8px;
+      min-width: 30px;
+      min-height: 26px;
       border-radius: 6px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-family: inherit;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .mini-btn:hover {
+      background: var(--pill-bg);
+      border-color: var(--primary);
     }
     .mini-btn.delete {
       background: var(--danger);
       color: var(--danger-text);
+      border-color: var(--danger);
+      min-width: 48px;
     }
     .mini-btn.delete:hover {
       background: var(--danger-hover);
     }
-    
+
     .no-history {
       text-align: center;
       color: var(--text-muted);
-      font-style: italic;
-      padding: 16px;
+      padding: 16px 12px;
       font-size: 13px;
     }
-    
+
     .muted {
       color: var(--text-muted);
       font-size: 12px;
     }
 
     .advanced-toggle {
-      display: inline-flex;
+      display: flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       background: var(--toggle-bg);
-      border: 1px dashed var(--border);
+      border: 1px dashed var(--input-border);
       color: var(--text);
       font-weight: 600;
-      font-size: 13px;
-      padding: 7px 10px;
+      font-size: 12.5px;
+      padding: 6px 10px;
       border-radius: 8px;
       cursor: pointer;
-      transition: all 0.2s ease;
       width: 100%;
-      text-align: left;
+      font-family: inherit;
+      margin-bottom: 8px;
+      transition: border-color 0.15s ease;
     }
     .advanced-toggle:hover {
       border-color: var(--primary);
-      color: var(--text-emphasis);
     }
 
     .advanced-fields {
-      margin-top: 6px;
       display: none;
+      margin-bottom: 6px;
       animation: fadeIn 0.2s ease;
     }
     .advanced-fields.open {
       display: block;
-    }
-
-    .tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--tag-bg);
-      color: var(--tag-color);
-      font-weight: 700;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
     }
 
     /* Footer Controls */
@@ -818,16 +776,18 @@
     .options-btn {
       background: transparent;
       color: var(--text-emphasis);
-      border: 1px solid var(--border);
+      border: 1px solid var(--input-border);
       font-size: 12px;
       font-weight: 600;
       padding: 6px 10px;
+      min-height: 30px;
       border-radius: 7px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: all 0.15s ease;
+      font-family: inherit;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
     .options-btn:hover {
       background: var(--pill-bg);
@@ -836,19 +796,13 @@
 
     .select-mini {
       padding: 5px 8px;
+      min-height: 30px;
       border: 1px solid var(--input-border);
       border-radius: 7px;
       background: var(--input-bg);
       color: var(--text);
       font-size: 12px;
       font-family: inherit;
-    }
-
-    .toolbar-btn.confirming,
-    .mini-btn.confirming {
-      background: var(--danger);
-      color: var(--danger-text);
-      box-shadow: 0 0 0 2px var(--focus-ring);
     }
 
     .popup-toast {
@@ -884,172 +838,168 @@
 <body>
   <div class="container">
     <!-- Header -->
-    <div class="app-header">
-      <div class="app-title">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+    <header class="app-header">
+      <h1 class="app-title">
+        <img src="icons/icon48.png" alt="" class="app-brand-mark" width="20" height="20">
         <span data-i18n="popupTitle">Undo Closed Tabs & Short URL</span>
-      </div>
-      <button id="theme-toggle-btn" class="icon-btn" title="Toggle theme"></button>
-    </div>
+      </h1>
+      <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Switch to dark theme" title="Switch to dark theme">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+    </header>
 
     <!-- Segmented Navigation (Restore vs Shorten) -->
-    <div class="nav-segmented" role="tablist">
-      <button class="nav-segment active" id="nav-btn-restore" role="tab" aria-selected="true" data-target="panel-restore">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
-        <span data-i18n="tabRestoreTitle">還原分頁</span>
+    <div class="nav-segmented" role="tablist" aria-label="Extension features">
+      <button type="button" class="nav-segment active" id="nav-btn-restore" role="tab" aria-selected="true" aria-controls="panel-restore" data-target="panel-restore">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+        <span data-i18n="tabRestoreTitle">Restore Tabs</span>
         <span id="tab-count-badge" class="nav-badge">0</span>
       </button>
-      <button class="nav-segment" id="nav-btn-shorten" role="tab" aria-selected="false" data-target="panel-shorten">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-        <span data-i18n="tabShortenTitle">縮短網址</span>
+      <button type="button" class="nav-segment" id="nav-btn-shorten" role="tab" aria-selected="false" aria-controls="panel-shorten" data-target="panel-shorten" tabindex="-1">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+        <span data-i18n="tabShortenTitle">Short URL</span>
       </button>
     </div>
 
     <!-- Viewport for Tab Panels -->
     <div class="panels-viewport">
-      <!-- PANEL 1: 還原分頁 (Restore Tabs) -->
-      <div id="panel-restore" class="tab-panel active">
-        <!-- Hero Quick Restore Button -->
-        <button id="restore-last-tab-btn" class="hero-restore-btn" title="Restore last closed tab">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
-            <span data-i18n="restoreLast">還原上一個關閉的分頁</span>
-          </div>
-          <span class="kbd-badge" id="shortcut-badge">⌘+Shift+T</span>
+      <!-- PANEL 1: Restore Tabs -->
+      <section id="panel-restore" class="tab-panel active" role="tabpanel" aria-labelledby="nav-btn-restore">
+        <button type="button" id="restore-last-tab-btn" class="hero-restore-btn">
+          <span style="display: inline-flex; align-items: center; gap: 7px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+            <span data-i18n="restoreLast">Restore Last Closed Tab</span>
+          </span>
+          <span class="kbd-badge" id="shortcut-badge">Enter</span>
         </button>
 
-        <!-- Search Input -->
         <div class="search-wrapper">
+          <label for="tab-search-input" class="sr-only" data-i18n="searchTabsPlaceholder">Search closed tabs by title or URL</label>
           <span class="search-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           </span>
-          <input type="text" id="tab-search-input" class="search-input" placeholder="搜尋關閉的分頁或網址..." data-i18n-placeholder="searchTabsPlaceholder" autocomplete="off">
+          <input type="text" id="tab-search-input" class="search-input" placeholder="Search closed tabs by title or URL..." data-i18n-placeholder="searchTabsPlaceholder" autocomplete="off">
+          <button type="button" id="tab-search-clear-btn" class="search-clear-btn hidden" aria-label="Clear search" title="Clear search">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
         </div>
 
-        <!-- Restore Toolbar -->
         <div class="restore-toolbar">
-          <span class="muted" id="closed-tabs-summary" style="font-weight: 600;">最近關閉 (0)</span>
+          <span class="muted" id="closed-tabs-summary" style="font-weight: 600;">Recently Closed (0)</span>
           <div style="display: flex; gap: 6px;">
-            <button id="refresh-tabs-btn" class="toolbar-btn info" title="Refresh closed tabs">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
-              <span data-i18n="refreshTabs">重新整理</span>
+            <button type="button" id="refresh-tabs-btn" class="toolbar-btn outline">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+              <span data-i18n="refreshTabs">Refresh</span>
             </button>
-            <button id="restore-all-tabs-btn" class="toolbar-btn info" title="Restore all closed tabs in list">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
-              <span data-i18n="restoreAll">全部還原</span>
+            <button type="button" id="restore-all-tabs-btn" class="toolbar-btn info">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+              <span data-i18n="restoreAll">Restore All</span>
             </button>
           </div>
         </div>
 
-        <!-- Closed Tabs List -->
         <div id="closed-tabs-list" class="closed-tabs-container"></div>
-      </div>
+      </section>
 
-      <!-- PANEL 2: 縮短網址 (Shorten URL) -->
-      <div id="panel-shorten" class="tab-panel">
-        <!-- Section: Shorten Current URL -->
-        <div class="section-shell">
-          <div class="section-core">
-            <p class="muted" style="margin: 0 0 10px 0; line-height: 1.4;" data-i18n="shortenCurrentHint">一鍵縮短目前的分頁</p>
-            <button id="shorten-current-btn" class="button">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-              <span data-i18n="shortenCurrentBtn">縮短目前分頁</span>
+      <!-- PANEL 2: Short URL -->
+      <section id="panel-shorten" class="tab-panel" role="tabpanel" aria-labelledby="nav-btn-shorten">
+        <div class="section-card">
+          <div class="btn-pair">
+            <button type="button" id="shorten-current-btn" class="button" style="flex: 1.4;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+              <span data-i18n="shortenCurrentBtn">Shorten Tab</span>
             </button>
-            <button id="generate-qr-btn" class="button secondary" style="margin-top: 8px;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-              <span data-i18n="generateQr">產生網址 QR Code</span>
+            <button type="button" id="generate-qr-btn" class="button secondary" style="flex: 1;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              <span data-i18n="generateQr">QR Code</span>
             </button>
-            <div id="qr-container" class="qr-card hidden">
-              <div class="muted" style="font-weight: 700; text-align: center;" data-i18n="qrHint">為最新短網址產生 QR Code</div>
-              <div class="qr-code-wrapper">
-                <div id="qr-code"></div>
-              </div>
-              <a id="qr-link" class="qr-link" href="#" target="_blank" rel="noopener"></a>
-              <button id="download-qr-btn" class="button secondary" style="margin-top: 8px; font-size: 12px; padding: 7px 10px; min-height: 32px;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                <span data-i18n="downloadQr">下載 QR Code</span>
+          </div>
+          <div id="qr-container" class="qr-card hidden">
+            <div class="muted" style="font-weight: 700; text-align: center;" data-i18n="qrHint">QR code for your latest short link</div>
+            <div class="qr-code-wrapper">
+              <div id="qr-code"></div>
+            </div>
+            <a id="qr-link" class="qr-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+            <button type="button" id="download-qr-btn" class="button outline" style="margin-top: 8px; font-size: 12px; padding: 6px 10px; min-height: 32px;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span data-i18n="downloadQr">Download QR Code</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-title">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+            <span data-i18n="customTitle">Custom URL</span>
+          </h2>
+          <label for="custom-url" class="sr-only" data-i18n="customUrlPlaceholder">Enter any URL to shorten</label>
+          <input type="url" id="custom-url" class="url-input" placeholder="Enter any URL to shorten..." data-i18n-placeholder="customUrlPlaceholder">
+          <button type="button" id="advanced-toggle" class="advanced-toggle" aria-expanded="false" aria-controls="advanced-fields">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span data-i18n="advancedToggle">Show advanced options</span>
+          </button>
+          <div id="advanced-fields" class="advanced-fields">
+            <label for="custom-comment" class="sr-only" data-i18n="commentPlaceholder">Add comment</label>
+            <input type="text" id="custom-comment" class="url-input" placeholder="Add comment (optional)..." data-i18n-placeholder="commentPlaceholder">
+            <label for="custom-slug" class="sr-only" data-i18n="slugPlaceholder">Custom short code</label>
+            <input type="text" id="custom-slug" class="url-input" placeholder="Custom short code (optional)..." data-i18n-placeholder="slugPlaceholder">
+            <label for="expiration-select" class="sr-only" data-i18n="expireNone">Expiration</label>
+            <select id="expiration-select" class="url-input" style="height: 36px;">
+              <option value="" data-i18n="expireNone">No expiration</option>
+              <option value="1h" data-i18n="expire1h">1 hour</option>
+              <option value="24h" data-i18n="expire24h">24 hours</option>
+              <option value="7d" data-i18n="expire7d">7 days</option>
+              <option value="30d" data-i18n="expire30d">30 days</option>
+              <option value="1y" data-i18n="expire1y">1 year</option>
+            </select>
+          </div>
+          <button type="button" id="shorten-custom-btn" class="button outline">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+            <span data-i18n="shortenCustomBtn">Shorten Custom URL</span>
+          </button>
+        </div>
+
+        <div id="result" class="result" style="display: none;" role="status" aria-live="polite"></div>
+
+        <div class="section-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px;">
+            <h2 class="section-title" style="margin: 0;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);" aria-hidden="true"><path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="10"></circle></svg>
+              <span data-i18n="recentUrls">Recent URLs</span>
+            </h2>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" id="view-all-btn" class="toolbar-btn outline">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                <span data-i18n="viewAll">View All</span>
+              </button>
+              <button type="button" id="clear-history-btn" class="toolbar-btn danger">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                <span data-i18n="clear">Clear</span>
               </button>
             </div>
           </div>
+          <ul id="history-list" class="history-list"></ul>
         </div>
-
-        <!-- Section: Custom URL -->
-        <div class="section-shell">
-          <div class="section-core">
-            <div class="section-title">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
-              <span data-i18n="customTitle">自訂網址</span>
-            </div>
-            <input type="text" id="custom-url" class="url-input" placeholder="輸入想縮短的網址..." data-i18n-placeholder="customUrlPlaceholder">
-            <button id="advanced-toggle" class="advanced-toggle" style="display: flex; align-items: center; justify-content: center; gap: 6px;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-              <span data-i18n="advancedToggle">展開進階參數</span>
-            </button>
-            <div id="advanced-fields" class="advanced-fields">
-              <input type="text" id="custom-comment" class="url-input" placeholder="備註（選填）..." data-i18n-placeholder="commentPlaceholder">
-              <input type="text" id="custom-slug" class="url-input" placeholder="自訂短網址代碼（選填）..." data-i18n-placeholder="slugPlaceholder">
-              <select id="expiration-select" class="url-input select" style="height: 40px;">
-                <option value="" data-i18n="expireNone">不設定到期</option>
-                <option value="1h" data-i18n="expire1h">1 小時</option>
-                <option value="24h" data-i18n="expire24h">24 小時</option>
-                <option value="7d" data-i18n="expire7d">7 天</option>
-                <option value="30d" data-i18n="expire30d">30 天</option>
-                <option value="1y" data-i18n="expire1y">1 年</option>
-              </select>
-            </div>
-            <button id="shorten-custom-btn" class="button" style="margin-top: 8px;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-              <span data-i18n="shortenCustomBtn">縮短自訂網址</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Result Box -->
-        <div id="result" class="result" style="display: none;" role="status" aria-live="polite"></div>
-        
-        <!-- Section: Recent History -->
-        <div class="section-shell">
-          <div class="section-core">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <div class="section-title" style="margin: 0;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);"><path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="10"></circle></svg>
-                <span data-i18n="recentUrls">近期產生</span>
-              </div>
-              <div style="display: flex; gap: 6px;">
-                <button id="view-all-btn" class="toolbar-btn info">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                  <span data-i18n="viewAll">查看全部</span>
-                </button>
-                <button id="clear-history-btn" class="toolbar-btn danger">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                  <span data-i18n="clear">清除</span>
-                </button>
-              </div>
-            </div>
-            <ul id="history-list" class="history-list"></ul>
-          </div>
-        </div>
-      </div>
+      </section>
     </div>
 
-    <!-- Inline Status Banner (non-closing alternative to alert/confirm) -->
     <div id="popup-toast" class="popup-toast" role="status" aria-live="polite" hidden></div>
 
-    <!-- App Footer -->
-    <div class="app-footer">
-      <button id="options-btn" class="options-btn">
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        <span data-i18n="openSettings">後端設定</span>
+    <footer class="app-footer">
+      <button type="button" id="options-btn" class="options-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span data-i18n="openSettings">Settings</span>
       </button>
 
+      <label for="language-select" class="sr-only" data-i18n="languageLabel">Language</label>
       <select id="language-select" class="select-mini">
-        <option value="auto" data-i18n="languageAuto">🌐 Auto</option>
+        <option value="auto" data-i18n="languageAuto">Auto</option>
         <option value="en">English</option>
         <option value="zh-TW">繁體中文</option>
       </select>
-    </div>
+    </footer>
   </div>
-  
+
   <script defer src="utils.js"></script>
   <script defer src="libs/qrcode.js"></script>
   <script defer src="popup.js"></script>

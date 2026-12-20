@@ -1,4 +1,4 @@
-// Options script with TDZ-safe initialization, least-privilege origin permissions, and i18n support
+// Options script with TDZ-safe initialization, least-privilege origin permissions, connection test, and i18n support
 document.addEventListener('DOMContentLoaded', async () => {
   const translations = {
     en: {
@@ -12,21 +12,41 @@ document.addEventListener('DOMContentLoaded', async () => {
       backupBaseUrlLabel: 'Backup Base URL:',
       backupTokenLabel: 'Backup Authorization Token:',
       saveBtn: 'Save Settings',
+      testConnectionBtn: 'Test Connection',
+      testingConnection: 'Testing...',
+      testSuccess: 'Connection succeeded (Bearer auth accepted).',
+      testNeedConfig: 'Enter Primary HTTPS Base URL and Token before testing.',
+      testFailedPrefix: 'Connection check failed:',
       customApiSupportTitle: 'Custom API Support',
-      customApiSupportDesc: 'To use custom APIs outside of default domains, you need to grant host permissions.',
+      customApiSupportDesc: 'To use custom HTTPS APIs outside glsoft.ai and aiurl.tw, grant host permission for that origin.',
       enableCustomApisBtn: 'Enable Custom APIs',
       customApisEnabled: 'Custom APIs Enabled',
-      customApisNotEnabled: '⚠️ Custom APIs not enabled',
+      customApisNotEnabled: 'Custom API permission not yet granted',
       customApisNotNeeded: 'Using default domains (no extra permission needed)',
-      customApisSuccess: 'Custom APIs enabled successfully!',
-      permissionDenied: '❌ Permission denied',
-      permissionError: '❌ Error requesting permissions',
-      settingsSaved: 'Settings saved!',
+      customApisSuccess: 'Custom API permission granted.',
+      permissionDenied: 'Permission denied',
+      permissionError: 'Error requesting permissions',
+      settingsSaved: 'Settings saved.',
+      settingsSavedNoToken: 'Saved. Enter an Authorization Token before shortening.',
+      settingsSavedPartialBackup: 'Saved. Backup API needs both URL and Token to activate.',
       baseUrlRequired: 'Primary Base URL is required',
-      invalidHttpsUrl: 'Please enter a valid https:// URL',
+      invalidHttpsUrl: 'Primary Base URL must be a valid https:// URL',
+      invalidBackupHttpsUrl: 'Backup Base URL must be a valid https:// URL',
       languageAuto: 'Language (Auto)',
+      languageLabel: 'Language',
       tokenPlaceholder: 'Enter primary authorization token',
-      backupTokenPlaceholder: 'Enter backup authorization token'
+      backupTokenPlaceholder: 'Enter backup authorization token',
+      showToken: 'Show token',
+      hideToken: 'Hide token',
+      showBackupToken: 'Show backup token',
+      hideBackupToken: 'Hide backup token',
+      switchToLight: 'Switch to light theme',
+      switchToDark: 'Switch to dark theme',
+      apiContractSummary: 'Compatible HTTPS API endpoints',
+      apiContractCreate: 'Create short link',
+      apiContractStats: 'Read link statistics',
+      apiContractEdit: 'Edit link URL, slug, comment, or expiration',
+      apiContractDelete: 'Delete link by slug'
     },
     'zh-TW': {
       optionsTitle: '短網址設定',
@@ -39,21 +59,41 @@ document.addEventListener('DOMContentLoaded', async () => {
       backupBaseUrlLabel: '備用 API 端點：',
       backupTokenLabel: '備用授權 Token：',
       saveBtn: '儲存設定',
+      testConnectionBtn: '測試連線',
+      testingConnection: '測試中...',
+      testSuccess: '連線成功（Bearer 驗證已通過）。',
+      testNeedConfig: '請先填寫主要 HTTPS API 端點與 Token。',
+      testFailedPrefix: '連線測試失敗：',
       customApiSupportTitle: '自訂 API 支援',
-      customApiSupportDesc: '如欲在 aiurl.tw 與 glsoft.ai 之外使用自訂 API，需先啟用主機連線權限。',
+      customApiSupportDesc: '如欲在 glsoft.ai 與 aiurl.tw 之外使用自訂 HTTPS API，需先啟用該網域的主機連線權限。',
       enableCustomApisBtn: '啟用自訂 API',
       customApisEnabled: '已啟用自訂 API 權限',
-      customApisNotEnabled: '⚠️ 自訂 API 權限尚未啟用',
-      customApisNotNeeded: '目前使用預設服務，無需額外權限',
-      customApisSuccess: '成功啟用自訂 API 權限！',
-      permissionDenied: '❌ 授權失敗：用戶拒絕',
-      permissionError: '❌ 請求權限出錯',
-      settingsSaved: '設定已儲存！',
+      customApisNotEnabled: '尚未授權自訂 API 網域權限',
+      customApisNotNeeded: '目前使用預設服務（glsoft.ai / aiurl.tw），無需額外權限',
+      customApisSuccess: '已成功啟用自訂 API 權限。',
+      permissionDenied: '授權失敗：使用者已拒絕',
+      permissionError: '請求權限時發生錯誤',
+      settingsSaved: '設定已儲存。',
+      settingsSavedNoToken: '已儲存。請記得填入授權 Token 後才能縮短網址。',
+      settingsSavedPartialBackup: '已儲存。備用 API 需同時填寫網址與 Token 才會生效。',
       baseUrlRequired: '主要 API 端點不能為空',
-      invalidHttpsUrl: '請輸入有效的 https:// 網址',
+      invalidHttpsUrl: '主要 API 端點必須為有效的 https:// 網址',
+      invalidBackupHttpsUrl: '備用 API 端點必須為有效的 https:// 網址',
       languageAuto: '語言（自動）',
+      languageLabel: '介面語言',
       tokenPlaceholder: '輸入主要 API 驗證 Token',
-      backupTokenPlaceholder: '輸入備用 API 驗證 Token'
+      backupTokenPlaceholder: '輸入備用 API 驗證 Token',
+      showToken: '顯示 Token',
+      hideToken: '隱藏 Token',
+      showBackupToken: '顯示備用 Token',
+      hideBackupToken: '隱藏備用 Token',
+      switchToLight: '切換為淺色主題',
+      switchToDark: '切換為深色主題',
+      apiContractSummary: '相容的 HTTPS API 端點規格',
+      apiContractCreate: '建立短網址',
+      apiContractStats: '查詢短網址統計',
+      apiContractEdit: '編輯原始網址、短碼、備註或有效期限',
+      apiContractDelete: '依短碼刪除短網址'
     }
   };
 
@@ -62,6 +102,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const backupUrlInput = document.getElementById('backup-url');
   const backupTokenInput = document.getElementById('backup-token');
   const saveBtn = document.getElementById('save-btn');
+  const testConnectionBtn = document.getElementById('test-connection-btn');
   const status = document.getElementById('status');
   const toggleTokenBtn = document.getElementById('toggle-token');
   const toggleBackupTokenBtn = document.getElementById('toggle-backup-token');
@@ -72,14 +113,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let activeLanguage = 'en';
   let userLanguagePreference = 'auto';
+  let currentTheme = 'light';
   let statusTimerId = null;
 
   const t = (key) => translations[activeLanguage]?.[key] || translations.en[key] || key;
 
-  const eyeOpenSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
-  const eyeClosedSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
-  const checkIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-  const keyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>';
+  const getThemeLabels = () => ({
+    switchToLight: t('switchToLight'),
+    switchToDark: t('switchToDark')
+  });
+
+  const eyeOpenSvg = ShortUrlUtils.ICONS?.eye || '';
+  const eyeClosedSvg = ShortUrlUtils.ICONS?.eyeOff || '';
+  const checkIconSvg = ShortUrlUtils.ICONS?.check || '';
+  const keyIconSvg = ShortUrlUtils.ICONS?.lock || '';
 
   const showStatus = (message, isError = false) => {
     if (!status) return;
@@ -87,15 +134,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       clearTimeout(statusTimerId);
     }
     status.textContent = message;
+    status.setAttribute('role', isError ? 'alert' : 'status');
     status.style.color = isError ? 'var(--error-text)' : 'var(--text)';
     status.style.opacity = '1';
     statusTimerId = setTimeout(() => {
       status.style.opacity = '0';
       statusTimerId = null;
-    }, 2500);
+    }, isError ? 4500 : 3000);
   };
 
-  const togglePasswordVisibility = (input, button) => {
+  const syncVisibilityLabel = (input, button, isBackup) => {
+    if (!input || !button) return;
+    const isHidden = input.type === 'password';
+    const label = isBackup
+      ? (isHidden ? t('showBackupToken') : t('hideBackupToken'))
+      : (isHidden ? t('showToken') : t('hideToken'));
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(!isHidden));
+    button.title = label;
+  };
+
+  const togglePasswordVisibility = (input, button, isBackup) => {
     if (!input || !button) return;
     if (input.type === 'password') {
       input.type = 'text';
@@ -104,6 +163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       input.type = 'password';
       button.innerHTML = eyeOpenSvg;
     }
+    syncVisibilityLabel(input, button, isBackup);
   };
 
   const getTargetCustomOrigins = () => ShortUrlUtils.getCustomApiOriginPatterns([
@@ -132,7 +192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         requestPermissionsBtn.disabled = true;
       } else {
         permissionsStatus.textContent = t('customApisNotEnabled');
-        permissionsStatus.style.color = 'var(--text-muted)';
+        permissionsStatus.style.color = 'var(--error-text)';
         requestPermissionsBtn.innerHTML = `${keyIconSvg}${t('enableCustomApisBtn')}`;
         requestPermissionsBtn.disabled = false;
       }
@@ -142,6 +202,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   const applyTranslations = () => {
+    ShortUrlUtils.applyDocumentLang?.(activeLanguage);
     document.querySelectorAll('[data-i18n]').forEach(el => {
       el.textContent = t(el.dataset.i18n);
     });
@@ -153,28 +214,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (tokenInput) tokenInput.placeholder = t('tokenPlaceholder');
     if (backupTokenInput) backupTokenInput.placeholder = t('backupTokenPlaceholder');
+    syncVisibilityLabel(tokenInput, toggleTokenBtn, false);
+    syncVisibilityLabel(backupTokenInput, toggleBackupTokenBtn, true);
+    ShortUrlUtils.applyTheme(currentTheme, themeToggleBtn, getThemeLabels());
 
     void checkPermissions();
   };
 
   if (toggleTokenBtn && tokenInput) {
     toggleTokenBtn.addEventListener('click', () => {
-      togglePasswordVisibility(tokenInput, toggleTokenBtn);
+      togglePasswordVisibility(tokenInput, toggleTokenBtn, false);
     });
   }
 
   if (toggleBackupTokenBtn && backupTokenInput) {
     toggleBackupTokenBtn.addEventListener('click', () => {
-      togglePasswordVisibility(backupTokenInput, toggleBackupTokenBtn);
+      togglePasswordVisibility(backupTokenInput, toggleBackupTokenBtn, true);
     });
   }
 
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener('click', async () => {
-      const currentTheme = document.documentElement.getAttribute('data-theme');
-      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      ShortUrlUtils.applyTheme(newTheme, themeToggleBtn);
-      await chrome.storage.sync.set({ themePreference: newTheme });
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      ShortUrlUtils.applyTheme(currentTheme, themeToggleBtn, getThemeLabels());
+      await chrome.storage.sync.set({ themePreference: currentTheme });
     });
   }
 
@@ -187,17 +250,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  if (baseUrlInput) {
-    baseUrlInput.addEventListener('change', () => {
-      void checkPermissions();
-    });
-  }
-
-  if (backupUrlInput) {
-    backupUrlInput.addEventListener('change', () => {
-      void checkPermissions();
-    });
-  }
+  const bindOriginRefresh = (inputEl) => {
+    if (!inputEl) return;
+    inputEl.addEventListener('change', () => { void checkPermissions(); });
+    inputEl.addEventListener('input', () => { void checkPermissions(); });
+  };
+  bindOriginRefresh(baseUrlInput);
+  bindOriginRefresh(backupUrlInput);
 
   if (saveBtn) {
     saveBtn.addEventListener('click', async () => {
@@ -208,14 +267,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (!newBaseUrl) {
         showStatus(t('baseUrlRequired'), true);
+        baseUrlInput?.focus?.();
         return;
       }
       if (!ShortUrlUtils.isSafeHttpsUrl(newBaseUrl)) {
         showStatus(t('invalidHttpsUrl'), true);
+        baseUrlInput?.focus?.();
         return;
       }
       if (newBackupUrl && !ShortUrlUtils.isSafeHttpsUrl(newBackupUrl)) {
-        showStatus(t('invalidHttpsUrl'), true);
+        showStatus(t('invalidBackupHttpsUrl'), true);
+        backupUrlInput?.focus?.();
         return;
       }
 
@@ -226,8 +288,57 @@ document.addEventListener('DOMContentLoaded', async () => {
         backupToken: newBackupToken
       });
 
-      showStatus(t('settingsSaved'));
+      if (!newToken) {
+        showStatus(t('settingsSavedNoToken'), false);
+      } else if (Boolean(newBackupUrl) !== Boolean(newBackupToken)) {
+        showStatus(t('settingsSavedPartialBackup'), false);
+      } else {
+        showStatus(t('settingsSaved'), false);
+      }
       await checkPermissions();
+    });
+  }
+
+  if (testConnectionBtn) {
+    testConnectionBtn.addEventListener('click', async () => {
+      const apiUrl = baseUrlInput ? baseUrlInput.value.trim() : '';
+      const apiToken = tokenInput ? tokenInput.value.trim() : '';
+      if (!ShortUrlUtils.isSafeHttpsUrl(apiUrl) || !apiToken) {
+        showStatus(t('testNeedConfig'), true);
+        return;
+      }
+
+      testConnectionBtn.disabled = true;
+      const originalText = testConnectionBtn.innerHTML;
+      testConnectionBtn.textContent = t('testingConnection');
+
+      try {
+        const probeUrl = `${ShortUrlUtils.deriveApiEndpoint(apiUrl, '/api/stats/counters')}?slug=__health_check__`;
+        const { response, text } = await ShortUrlUtils.fetchResponseTextWithTimeout(
+          probeUrl,
+          {
+            method: 'GET',
+            headers: {
+              authorization: `Bearer ${apiToken}`,
+              'content-type': 'application/json'
+            }
+          },
+          6000
+        );
+
+        if (response.status === 401 || response.status === 403) {
+          showStatus(`${t('testFailedPrefix')} ${ShortUrlUtils.formatHttpErrorMessage({ status: response.status }, activeLanguage)}`, true);
+        } else if (response.ok || response.status === 404) {
+          showStatus(t('testSuccess'), false);
+        } else {
+          showStatus(`${t('testFailedPrefix')} HTTP ${response.status} ${String(text || '').slice(0, 60)}`.trim(), true);
+        }
+      } catch (error) {
+        showStatus(`${t('testFailedPrefix')} ${ShortUrlUtils.formatHttpErrorMessage(error, activeLanguage)}`, true);
+      } finally {
+        testConnectionBtn.innerHTML = originalText;
+        testConnectionBtn.disabled = false;
+      }
     });
   }
 
@@ -261,8 +372,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  const { baseUrl, token, backupUrl, backupToken, languagePreference, themePreference } =
-    await chrome.storage.sync.get([
+  if (chrome.storage?.onChanged?.addListener) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'sync') return;
+      if (changes.themePreference) {
+        currentTheme = changes.themePreference.newValue || 'light';
+        ShortUrlUtils.applyTheme(currentTheme, themeToggleBtn, getThemeLabels());
+      }
+      if (changes.languagePreference) {
+        userLanguagePreference = changes.languagePreference.newValue || 'auto';
+        if (languageSelect) languageSelect.value = userLanguagePreference;
+        activeLanguage = ShortUrlUtils.resolveLanguage(userLanguagePreference);
+        applyTranslations();
+      }
+    });
+  }
+
+  let syncData = {};
+  try {
+    syncData = await chrome.storage.sync.get([
       'baseUrl',
       'token',
       'backupUrl',
@@ -270,15 +398,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       'languagePreference',
       'themePreference'
     ]);
+  } catch (error) {
+    console.error('Failed to read initial settings:', error);
+  }
 
-  if (baseUrlInput) baseUrlInput.value = baseUrl ?? ShortUrlUtils.DEFAULT_BASE_URL;
-  if (tokenInput) tokenInput.value = token || '';
-  if (backupUrlInput) backupUrlInput.value = backupUrl || '';
-  if (backupTokenInput) backupTokenInput.value = backupToken || '';
+  if (baseUrlInput) baseUrlInput.value = syncData.baseUrl ?? ShortUrlUtils.DEFAULT_BASE_URL;
+  if (tokenInput) tokenInput.value = syncData.token || '';
+  if (backupUrlInput) backupUrlInput.value = syncData.backupUrl || '';
+  if (backupTokenInput) backupTokenInput.value = syncData.backupToken || '';
 
-  ShortUrlUtils.applyTheme(themePreference || 'light', themeToggleBtn);
-
-  userLanguagePreference = languagePreference || 'auto';
+  currentTheme = syncData.themePreference || 'light';
+  userLanguagePreference = syncData.languagePreference || 'auto';
   if (languageSelect) languageSelect.value = userLanguagePreference;
   activeLanguage = ShortUrlUtils.resolveLanguage(userLanguagePreference);
   applyTranslations();

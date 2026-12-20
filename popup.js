@@ -15,9 +15,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       expandWindow: 'View Tabs',
       collapseWindow: 'Hide Tabs',
       noSearchMatch: 'No matching closed tabs found',
-      shortenCurrentHint: 'One tap for the active tab',
-      shortenCurrentBtn: 'Shorten Current Tab',
-      generateQr: 'Generate URL QR Code',
+      shortenCurrentBtn: 'Shorten Tab',
+      generateQr: 'QR Code',
       qrHint: 'QR code for your latest short link',
       qrNeedUrl: 'Please shorten a URL first',
       qrError: 'Unable to generate QR code for this URL',
@@ -37,33 +36,43 @@ document.addEventListener('DOMContentLoaded', async () => {
       recentUrls: 'Recent URLs',
       viewAll: 'View All',
       clear: 'Clear',
-      languageAuto: '🌐 Auto',
-      openSettings: 'Backend Settings',
+      languageAuto: 'Auto',
+      languageLabel: 'Language',
+      switchToLight: 'Switch to light theme',
+      switchToDark: 'Switch to dark theme',
+      openSettings: 'Settings',
       noClosedTabs: 'No recently closed tabs found',
       closedTabsError: 'Unable to load closed tabs',
       infoNoClosed: 'No closed tabs to restore',
       errorRestore: 'Error restoring tab:',
       restoreTab: 'Restore',
       noShortened: 'No shortened URLs yet',
+      noHistoryToClear: 'No local history to clear',
       statsVisits: 'visits',
       statsVisitors: 'visitors',
       statsReferers: 'referers',
+      statsUnavailable: 'Stats unavailable',
       copy: 'Copy',
       copied: 'Copied!',
+      copyFailed: 'Copy failed. Select the link manually.',
       clipboardCopyFailed: 'Short link created (copy failed, click link to open)',
       shortUrlLabel: 'Short URL:',
+      errorLabel: 'Error:',
+      originalPrefix: 'Original:',
       enterUrlAlert: 'Please enter a URL',
       invalidUrl: 'Please enter a valid http(s) URL',
-      deleteSuccess: 'URL deleted successfully',
-      deleteLocalOnly: 'Removed from local history (no matching API config)',
+      internalPageError: 'Browser internal pages cannot be shortened',
+      deleteSuccess: 'URL deleted',
+      deleteLocalOnly: 'Removed locally (no matching API credentials)',
+      deleteRemoteMissing: 'Removed locally (already absent remotely)',
       deleteError: 'Failed to delete URL:',
-      historyCleared: 'History cleared',
+      historyCleared: 'Local history cleared',
       tabsRestored: 'Restored closed tabs',
+      tabsRestoredPartial: 'Restored {restored} tab(s); {failed} failed',
       timeDaySuffix: 'd ago',
       timeHourSuffix: 'h ago',
       timeMinuteSuffix: 'm ago',
       timeNow: 'Just now',
-      configureApi: 'Please configure API settings first',
       editTitle: 'Edit this URL',
       deleteTitle: 'Delete this URL',
       pageLabel: 'Page:',
@@ -89,10 +98,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       expandWindow: '查看分頁',
       collapseWindow: '收合分頁',
       noSearchMatch: '沒有符合搜尋條件的已關閉分頁',
-      shortenCurrentHint: '一鍵縮短目前的分頁',
-      shortenCurrentBtn: '縮短目前分頁',
-      generateQr: '產生網址 QR Code',
-      qrHint: '為最新短網址產生 QR Code',
+      shortenCurrentBtn: '縮短此分頁',
+      generateQr: 'QR Code',
+      qrHint: '最新短網址的 QR Code',
       qrNeedUrl: '請先產生短網址',
       qrError: '無法為此網址產生 QR Code',
       customTitle: '自訂網址',
@@ -110,34 +118,44 @@ document.addEventListener('DOMContentLoaded', async () => {
       shortenCustomBtn: '縮短自訂網址',
       recentUrls: '近期產生',
       viewAll: '查看全部',
-      clear: '清除',
-      languageAuto: '🌐 自動',
-      openSettings: '後端設定',
+      clear: '清除本機',
+      languageAuto: '自動',
+      languageLabel: '介面語言',
+      switchToLight: '切換為淺色主題',
+      switchToDark: '切換為深色主題',
+      openSettings: '設定',
       noClosedTabs: '目前沒有已關閉的分頁',
       closedTabsError: '無法載入已關閉分頁',
       infoNoClosed: '沒有可還原的分頁',
       errorRestore: '復原分頁失敗：',
       restoreTab: '還原',
       noShortened: '尚未產生短網址',
+      noHistoryToClear: '目前沒有可清除的本機紀錄',
       statsVisits: '次點擊',
       statsVisitors: '訪客',
       statsReferers: '來源',
+      statsUnavailable: '無法取得統計',
       copy: '複製',
       copied: '已複製！',
+      copyFailed: '複製失敗，請手動複製網址',
       clipboardCopyFailed: '已產生短網址（自動複製失敗，請手動複製）',
       shortUrlLabel: '短網址：',
+      errorLabel: '錯誤：',
+      originalPrefix: '原始：',
       enterUrlAlert: '請先輸入網址',
       invalidUrl: '請輸入有效的 http(s) 網址',
+      internalPageError: '瀏覽器內部頁面無法縮短',
       deleteSuccess: '刪除成功',
-      deleteLocalOnly: '已從本機紀錄移除（未設定對應網域 API）',
+      deleteLocalOnly: '已從本機移除（未設定對應網域憑證）',
+      deleteRemoteMissing: '已從本機移除（遠端已不存在）',
       deleteError: '刪除失敗：',
-      historyCleared: '已清除所有歷史紀錄',
+      historyCleared: '已清除本機歷史紀錄',
       tabsRestored: '已還原關閉的分頁',
+      tabsRestoredPartial: '已還原 {restored} 個分頁，{failed} 個失敗',
       timeDaySuffix: '天前',
       timeHourSuffix: '小時前',
       timeMinuteSuffix: '分鐘前',
       timeNow: '剛剛',
-      configureApi: '請先設定 API 與 Token',
       editTitle: '編輯這筆短網址',
       deleteTitle: '刪除這筆短網址',
       pageLabel: '頁面：',
@@ -153,7 +171,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let activeLanguage = 'en';
   let userLanguagePreference = 'auto';
+  let currentTheme = 'light';
   const t = (key) => translations[activeLanguage]?.[key] || translations.en[key] || key;
+
+  const getThemeLabels = () => ({
+    switchToLight: t('switchToLight'),
+    switchToDark: t('switchToDark')
+  });
 
   // DOM Elements - Navigation & Panels
   const navBtnRestore = document.getElementById('nav-btn-restore');
@@ -166,6 +190,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // DOM Elements - Restore Panel
   const restoreLastTabBtn = document.getElementById('restore-last-tab-btn');
   const tabSearchInput = document.getElementById('tab-search-input');
+  const tabSearchClearBtn = document.getElementById('tab-search-clear-btn');
   const refreshTabsBtn = document.getElementById('refresh-tabs-btn');
   const restoreAllTabsBtn = document.getElementById('restore-all-tabs-btn');
   const closedTabsSummary = document.getElementById('closed-tabs-summary');
@@ -194,16 +219,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   const popupToast = document.getElementById('popup-toast');
   const themeToggleBtn = document.getElementById('theme-toggle-btn');
 
-  // Capture pristine button templates once on init to prevent re-entrancy label corruption
   const initialCurrentBtnHtml = shortenCurrentBtn ? shortenCurrentBtn.innerHTML : '';
   const initialCustomBtnHtml = shortenCustomBtn ? shortenCustomBtn.innerHTML : '';
 
   let historyLoadSequence = 0;
+  let activeStatsAbortController = null;
   let activeTab = 'restore';
   let historyLoaded = false;
   let isShortening = false;
   let isAdvancedOpen = false;
   let lastShortUrl = '';
+  let currentHistoryCount = 0;
   let sessionsCache = [];
   let closedTabsMaxResults = 10;
   let searchKeyword = '';
@@ -211,13 +237,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   let resultTimerId = null;
   const confirmCtrl = ShortUrlUtils.createConfirmController();
 
-  // Detect OS for shortcut badge
-  const isMac = navigator.userAgent.includes('Mac') || navigator.platform.includes('Mac');
   if (shortcutBadge) {
-    shortcutBadge.textContent = isMac ? '⌘+Shift+T' : 'Ctrl+Shift+T';
+    shortcutBadge.textContent = 'Enter';
   }
 
-  // Inline non-closing status banner
   const showPopupNotice = (message, type = 'info') => {
     if (!popupToast) return;
     if (toastTimerId) {
@@ -234,14 +257,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 3500);
   };
 
-  // Safe DOM result rendering (no untrusted innerHTML)
-  const renderResult = ({ label, text = '', linkUrl = '', autoHideMs = 0 }) => {
+  const renderResult = ({ label, text = '', linkUrl = '', isError = false, autoHideMs = 0 }) => {
     if (!resultDiv) return;
     if (resultTimerId) {
       clearTimeout(resultTimerId);
       resultTimerId = null;
     }
     resultDiv.textContent = '';
+    resultDiv.setAttribute('role', isError ? 'alert' : 'status');
 
     const strong = document.createElement('strong');
     strong.textContent = label;
@@ -268,73 +291,83 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  // Theme Management
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener('click', async () => {
-      const currentTheme = document.documentElement.getAttribute('data-theme');
-      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      ShortUrlUtils.applyTheme(newTheme, themeToggleBtn);
-      await chrome.storage.sync.set({ themePreference: newTheme });
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      ShortUrlUtils.applyTheme(currentTheme, themeToggleBtn, getThemeLabels());
+      await chrome.storage.sync.set({ themePreference: currentTheme });
     });
   }
 
-  // Tab Switcher Management
-  const switchTab = (tabName, { persist = true } = {}) => {
+  // Tab Switcher Management with full ARIA & roving tabindex
+  const switchTab = (tabName, { persist = true, focusTab = false } = {}) => {
     const normalizedTab = tabName === 'shorten' ? 'shorten' : 'restore';
     activeTab = normalizedTab;
-    if (normalizedTab === 'restore') {
-      navBtnRestore.classList.add('active');
-      navBtnRestore.setAttribute('aria-selected', 'true');
-      navBtnShorten.classList.remove('active');
-      navBtnShorten.setAttribute('aria-selected', 'false');
-      panelRestore.classList.add('active');
-      panelShorten.classList.remove('active');
-    } else {
-      navBtnShorten.classList.add('active');
-      navBtnShorten.setAttribute('aria-selected', 'true');
-      navBtnRestore.classList.remove('active');
-      navBtnRestore.setAttribute('aria-selected', 'false');
-      panelShorten.classList.add('active');
-      panelRestore.classList.remove('active');
-      if (!historyLoaded) {
-        void loadHistory();
-      }
+    const isRestore = normalizedTab === 'restore';
+
+    navBtnRestore.classList.toggle('active', isRestore);
+    navBtnRestore.setAttribute('aria-selected', String(isRestore));
+    navBtnRestore.setAttribute('tabindex', isRestore ? '0' : '-1');
+
+    navBtnShorten.classList.toggle('active', !isRestore);
+    navBtnShorten.setAttribute('aria-selected', String(!isRestore));
+    navBtnShorten.setAttribute('tabindex', isRestore ? '-1' : '0');
+
+    panelRestore.classList.toggle('active', isRestore);
+    panelShorten.classList.toggle('active', !isRestore);
+
+    if (!isRestore && !historyLoaded) {
+      void loadHistory();
+    }
+    if (focusTab) {
+      (isRestore ? navBtnRestore : navBtnShorten).focus?.();
     }
     if (persist) {
-      chrome.storage.local.set({ activePopupTab: normalizedTab });
+      chrome.storage.local.set({ activePopupTab: normalizedTab }).catch(() => {});
     }
   };
 
   navBtnRestore.addEventListener('click', () => switchTab('restore'));
   navBtnShorten.addEventListener('click', () => switchTab('shorten'));
 
-  // Translations
+  const handleTabKeydown = (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      switchTab(activeTab === 'restore' ? 'shorten' : 'restore', { focusTab: true });
+    }
+  };
+  navBtnRestore.addEventListener('keydown', handleTabKeydown);
+  navBtnShorten.addEventListener('keydown', handleTabKeydown);
+
   const updateAdvancedToggleLabel = () => {
     const label = advancedToggle?.querySelector('[data-i18n="advancedToggle"]');
-    if (!label) return;
-    label.textContent = isAdvancedOpen ? t('advancedHide') : t('advancedShow');
+    if (label) {
+      label.textContent = isAdvancedOpen ? t('advancedHide') : t('advancedShow');
+    }
+    advancedToggle?.setAttribute('aria-expanded', String(isAdvancedOpen));
   };
 
   const applyTranslations = () => {
+    ShortUrlUtils.applyDocumentLang?.(activeLanguage);
     document.querySelectorAll('[data-i18n]').forEach(el => {
       if (el.dataset.i18n === 'advancedToggle') return;
       el.textContent = t(el.dataset.i18n);
     });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-      const key = el.dataset.i18nPlaceholder;
-      const text = t(key);
+      const text = t(el.dataset.i18nPlaceholder);
       if (text) el.placeholder = text;
     });
     document.querySelectorAll('option[data-i18n]').forEach(el => {
       el.textContent = t(el.dataset.i18n);
     });
     updateAdvancedToggleLabel();
+    ShortUrlUtils.applyTheme(currentTheme, themeToggleBtn, getThemeLabels());
   };
 
-  // Format time ago
   const timeAgo = (timestamp) => {
-    const now = Date.now();
-    const diff = now - timestamp;
+    const ts = Number(timestamp);
+    if (!Number.isFinite(ts) || ts <= 0) return '—';
+    const diff = Math.max(0, Date.now() - ts);
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     const days = Math.floor(diff / 86400000);
@@ -392,11 +425,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  const restoreIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>';
+  const restoreIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>';
 
   const renderClosedTabs = () => {
     confirmCtrl.disarmAll();
     closedTabsList.textContent = '';
+
+    if (tabSearchClearBtn) {
+      tabSearchClearBtn.classList.toggle('hidden', searchKeyword.length === 0);
+    }
 
     if (!sessionsCache || sessionsCache.length === 0) {
       closedTabsSummary.textContent = t('recentClosedCount').replace('{count}', 0);
@@ -426,6 +463,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         favicon.height = 16;
         favicon.loading = 'lazy';
         favicon.decoding = 'async';
+        favicon.referrerPolicy = 'no-referrer';
         favicon.alt = '';
         favicon.style.width = '16px';
         favicon.style.height = '16px';
@@ -464,6 +502,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         time.textContent = timeAgo(session.lastModified * 1000);
 
         const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
         restoreBtn.className = 'restore-btn';
         restoreBtn.innerHTML = restoreIconSvg;
         restoreBtn.appendChild(document.createTextNode(t('restoreTab')));
@@ -497,7 +536,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         item.className = 'closed-tab-item window-item';
 
         const windowIcon = document.createElement('span');
-        windowIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary); vertical-align: middle;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>';
+        windowIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>';
         windowIcon.style.display = 'inline-flex';
         windowIcon.style.alignItems = 'center';
         windowIcon.style.flexShrink = '0';
@@ -510,11 +549,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         title.textContent = `${t('windowTitle')} (${windowTabs.length} ${t('tabsCount')})`;
 
         const previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
         previewBtn.className = 'window-expand-btn';
+        previewBtn.setAttribute('aria-expanded', 'false');
         const previewLabel = document.createElement('span');
         previewLabel.textContent = t('expandWindow');
         previewBtn.appendChild(previewLabel);
-        previewBtn.insertAdjacentHTML('beforeend', ' <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>');
+        previewBtn.insertAdjacentHTML('beforeend', ' <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>');
 
         info.appendChild(title);
         info.appendChild(previewBtn);
@@ -524,6 +565,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         time.textContent = timeAgo(session.lastModified * 1000);
 
         const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
         restoreBtn.className = 'restore-btn';
         restoreBtn.innerHTML = restoreIconSvg;
         restoreBtn.appendChild(document.createTextNode(t('restoreTab')));
@@ -550,8 +592,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const previewList = document.createElement('div');
         previewList.className = 'window-tabs-preview';
         windowTabs.forEach(tab => {
-          const subItem = document.createElement('div');
+          const canOpen = Boolean(tab.url && ShortUrlUtils.isSafeHttpUrl(tab.url));
+          const subItem = document.createElement('button');
+          subItem.type = 'button';
           subItem.className = 'sub-tab-item';
+          subItem.disabled = !canOpen;
 
           const bullet = document.createElement('span');
           bullet.style.opacity = '0.6';
@@ -563,14 +608,20 @@ document.addEventListener('DOMContentLoaded', async () => {
           subTitle.textContent = tab.title || tab.url || '';
 
           subItem.appendChild(bullet);
-          subItem.appendChild(document.createTextNode(' '));
           subItem.appendChild(subTitle);
+          if (canOpen) {
+            subItem.onclick = (e) => {
+              e.stopPropagation();
+              chrome.tabs.create({ url: tab.url });
+            };
+          }
           previewList.appendChild(subItem);
         });
 
         previewBtn.onclick = (e) => {
           e.stopPropagation();
           const isOpen = previewList.classList.toggle('open');
+          previewBtn.setAttribute('aria-expanded', String(isOpen));
           previewLabel.textContent = isOpen ? t('collapseWindow') : t('expandWindow');
         };
 
@@ -585,17 +636,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       showMoreDiv.style.margin = '8px 0';
 
       const showMoreBtn = document.createElement('button');
-      showMoreBtn.className = 'button secondary';
+      showMoreBtn.type = 'button';
+      showMoreBtn.className = 'button outline';
       showMoreBtn.style.width = 'auto';
       showMoreBtn.style.padding = '6px 14px';
       showMoreBtn.style.fontSize = '12px';
-      showMoreBtn.style.borderRadius = '6px';
-      showMoreBtn.style.cursor = 'pointer';
-      showMoreBtn.style.display = 'inline-flex';
-      showMoreBtn.style.alignItems = 'center';
-      showMoreBtn.style.gap = '4px';
-      showMoreBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
-      showMoreBtn.appendChild(document.createTextNode(` ${t('showMore')}`));
+      showMoreBtn.style.minHeight = '32px';
+      showMoreBtn.textContent = t('showMore');
 
       showMoreBtn.onclick = (e) => {
         e.preventDefault();
@@ -613,7 +660,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (tabSearchInput) {
     tabSearchInput.addEventListener('input', (e) => {
       searchKeyword = e.target.value.trim().toLowerCase();
+      closedTabsMaxResults = 10;
       renderClosedTabs();
+    });
+  }
+
+  if (tabSearchClearBtn) {
+    tabSearchClearBtn.addEventListener('click', () => {
+      if (tabSearchInput) tabSearchInput.value = '';
+      searchKeyword = '';
+      closedTabsMaxResults = 10;
+      renderClosedTabs();
+      tabSearchInput?.focus?.();
     });
   }
 
@@ -622,6 +680,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       await loadClosedTabs();
     });
   }
+
+  const restoreSessionsLocally = async (sessionIds) => {
+    let restoredCount = 0;
+    let failedCount = 0;
+    for (const id of sessionIds) {
+      try {
+        await chrome.sessions.restore(id);
+        restoredCount += 1;
+      } catch (err) {
+        failedCount += 1;
+        console.warn('Session restore item error:', err);
+      }
+    }
+    return { ok: failedCount === 0, restoredCount, failedCount };
+  };
 
   if (restoreAllTabsBtn) {
     restoreAllTabsBtn.addEventListener('click', async () => {
@@ -636,30 +709,28 @@ document.addEventListener('DOMContentLoaded', async () => {
           .map(s => (s.tab ? s.tab.sessionId : s.window?.sessionId))
           .filter(Boolean);
 
+        let outcome;
         if (chrome.runtime && typeof chrome.runtime.sendMessage === 'function') {
           try {
-            await chrome.runtime.sendMessage({ action: 'restoreSessions', sessionIds });
+            outcome = await chrome.runtime.sendMessage({ action: 'restoreSessions', sessionIds });
           } catch {
-            for (const id of sessionIds) {
-              try {
-                await chrome.sessions.restore(id);
-              } catch (err) {
-                console.warn('Session restore item error:', err);
-              }
-            }
+            outcome = await restoreSessionsLocally(sessionIds);
           }
         } else {
-          for (const id of sessionIds) {
-            try {
-              await chrome.sessions.restore(id);
-            } catch (err) {
-              console.warn('Session restore item error:', err);
-            }
-          }
+          outcome = await restoreSessionsLocally(sessionIds);
         }
 
         await loadClosedTabs();
-        showPopupNotice(t('tabsRestored'), 'success');
+        if (outcome && outcome.failedCount > 0) {
+          showPopupNotice(
+            t('tabsRestoredPartial')
+              .replace('{restored}', outcome.restoredCount || 0)
+              .replace('{failed}', outcome.failedCount),
+            'error'
+          );
+        } else {
+          showPopupNotice(t('tabsRestored'), 'success');
+        }
       });
     });
   }
@@ -686,7 +757,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Scoped keyboard shortcuts inside popup
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       confirmCtrl.disarmAll();
@@ -709,7 +779,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!generateQrBtn) return;
     const disabled = !lastShortUrl;
     generateQrBtn.disabled = disabled;
-    generateQrBtn.style.opacity = disabled ? 0.6 : 1;
   };
 
   const setLastShortUrl = (url) => {
@@ -748,18 +817,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  // Load history from chrome.storage.local (lazy-loaded on Shorten tab; progressive origin-routed async stats)
-  const statsIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-right:4px; color: currentColor;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>';
+  const statsIconSvg = ShortUrlUtils.ICONS?.stats || '';
 
   const setStatsText = (statsEl, visits, visitors, referers) => {
     statsEl.innerHTML = statsIconSvg;
     statsEl.appendChild(document.createTextNode(`${visits} ${t('statsVisits')} • ${visitors} ${t('statsVisitors')} • ${referers} ${t('statsReferers')}`));
   };
 
+  const setStatsUnavailable = (statsEl) => {
+    statsEl.innerHTML = statsIconSvg;
+    statsEl.appendChild(document.createTextNode(t('statsUnavailable')));
+  };
+
   const loadHistory = async () => {
     confirmCtrl.disarmAll();
     historyLoaded = true;
     const loadId = ++historyLoadSequence;
+    if (activeStatsAbortController) {
+      activeStatsAbortController.abort();
+    }
+    activeStatsAbortController = typeof AbortController === 'function' ? new AbortController() : null;
+    const signal = activeStatsAbortController?.signal;
+
     let history;
     let apiConfig;
     try {
@@ -774,6 +853,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (loadId !== historyLoadSequence) return;
+
+    currentHistoryCount = Array.isArray(history) ? history.length : 0;
+    if (clearHistoryBtn) {
+      clearHistoryBtn.disabled = currentHistoryCount === 0;
+    }
 
     historyList.textContent = '';
 
@@ -808,7 +892,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const stats = document.createElement('div');
         stats.className = 'history-stats';
-        setStatsText(stats, '-', '-', '-');
+        if (item.stats && typeof item.stats === 'object') {
+          setStatsText(stats, item.stats.visits, item.stats.visitors, item.stats.referers);
+        } else {
+          setStatsText(stats, '—', '—', '—');
+        }
         statsEntries.push({ item, statsEl: stats });
 
         const links = document.createElement('div');
@@ -819,9 +907,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         shortLink.textContent = item.short || '';
         shortLink.target = '_blank';
         shortLink.rel = 'noopener noreferrer';
-        shortLink.title = `Original: ${item.original || ''}`;
+        shortLink.title = `${t('originalPrefix')} ${item.original || ''}`;
 
         const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
         copyBtn.textContent = t('copy');
         copyBtn.className = 'copy-btn';
         copyBtn.onclick = async () => {
@@ -834,7 +923,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               copyBtn.classList.remove('copied');
             }, 1500);
           } catch {
-            showPopupNotice(t('clipboardCopyFailed'), 'error');
+            showPopupNotice(t('copyFailed'), 'error');
           }
         };
 
@@ -845,19 +934,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         historyActions.className = 'history-actions';
 
         const miniEditBtn = document.createElement('button');
+        miniEditBtn.type = 'button';
         miniEditBtn.className = 'mini-btn';
-        miniEditBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+        miniEditBtn.innerHTML = ShortUrlUtils.ICONS?.edit || '';
         miniEditBtn.title = t('editTitle');
+        miniEditBtn.setAttribute('aria-label', t('editTitle'));
         miniEditBtn.onclick = (e) => {
           e.preventDefault();
-          const historyUrl = chrome.runtime.getURL('history.html') + `?edit=${encodeURIComponent(item.short)}`;
+          const editKey = ShortUrlUtils.getHistoryItemKey(item);
+          const historyUrl = chrome.runtime.getURL('history.html') + `?edit=${encodeURIComponent(editKey)}`;
           chrome.tabs.create({ url: historyUrl });
         };
 
         const miniDeleteBtn = document.createElement('button');
+        miniDeleteBtn.type = 'button';
         miniDeleteBtn.className = 'mini-btn delete';
-        miniDeleteBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+        miniDeleteBtn.innerHTML = ShortUrlUtils.ICONS?.trash || '';
         miniDeleteBtn.title = t('deleteTitle');
+        miniDeleteBtn.setAttribute('aria-label', t('deleteTitle'));
         miniDeleteBtn.onclick = async (e) => {
           e.preventDefault();
           await confirmCtrl.armOrConfirm(miniDeleteBtn, t('confirmDeleteShort'), async () => {
@@ -882,9 +976,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       void ShortUrlUtils.mapWithConcurrency(statsEntries, 4, async ({ item, statsEl }) => {
         if (loadId !== historyLoadSequence) return;
-        const statsData = await ShortUrlUtils.getUrlStats(item.short, apiConfig, item.apiOrigin);
+        const statsData = await ShortUrlUtils.getUrlStats(item.short, apiConfig, item.apiOrigin, { signal });
         if (loadId !== historyLoadSequence) return;
-        setStatsText(statsEl, statsData.visits, statsData.visitors, statsData.referers);
+        if (statsData && typeof statsData === 'object') {
+          setStatsText(statsEl, statsData.visits, statsData.visitors, statsData.referers);
+        } else if (!item.stats) {
+          setStatsUnavailable(statsEl);
+        }
       });
     } else {
       setLastShortUrl('');
@@ -895,7 +993,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  // Delegate shortening to background.js when available so closing the popup mid-fetch never loses history
   const executeShortenViaBackgroundOrLocal = async ({ url, title, comment, slug, expiration }) => {
     if (chrome.runtime && typeof chrome.runtime.sendMessage === 'function') {
       const response = await chrome.runtime.sendMessage({
@@ -941,17 +1038,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     return resultData.shortLink;
   };
 
-  // Shorten URL function with re-entrancy lock
   const shortenUrl = async (url, title = null, comment = null, slug = null, expiration = null) => {
     if (isShortening) return null;
     isShortening = true;
 
     shortenCurrentBtn.disabled = true;
     shortenCustomBtn.disabled = true;
-    shortenCurrentBtn.style.opacity = '0.6';
-    shortenCustomBtn.style.opacity = '0.6';
-    shortenCurrentBtn.textContent = `⏳ ${t('shortening')}`;
-    shortenCustomBtn.textContent = `⏳ ${t('shortening')}`;
+    shortenCurrentBtn.textContent = t('shortening');
+    shortenCustomBtn.textContent = t('shortening');
 
     try {
       const shortLink = await executeShortenViaBackgroundOrLocal({ url, title, comment, slug, expiration });
@@ -972,14 +1066,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       return shortLink;
     } catch (error) {
       console.error('Error shortening URL:', error);
-      renderResult({ label: 'Error:', text: error.message });
+      renderResult({
+        label: t('errorLabel'),
+        text: ShortUrlUtils.formatHttpErrorMessage(error, activeLanguage),
+        isError: true
+      });
       return null;
     } finally {
       isShortening = false;
       shortenCurrentBtn.disabled = false;
       shortenCustomBtn.disabled = false;
-      shortenCurrentBtn.style.opacity = '1';
-      shortenCustomBtn.style.opacity = '1';
       shortenCurrentBtn.innerHTML = initialCurrentBtnHtml;
       shortenCustomBtn.innerHTML = initialCustomBtnHtml;
       applyTranslations();
@@ -1006,9 +1102,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       if (dataUrl) {
+        const slugPart = ShortUrlUtils.extractSlug(lastShortUrl).replace(/[^a-zA-Z0-9_-]/g, '') || 'link';
         const a = document.createElement('a');
         a.href = dataUrl;
-        a.download = `qrcode-${Date.now()}.png`;
+        a.download = `qrcode-${slugPart}-${Date.now()}.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -1020,8 +1117,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   shortenCurrentBtn.addEventListener('click', async () => {
     if (isShortening) return;
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab || !ShortUrlUtils.isSafeHttpUrl(tab.url)) {
+    let tab;
+    try {
+      [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    } catch (error) {
+      showPopupNotice(error.message || t('invalidUrl'), 'error');
+      return;
+    }
+    if (!tab || !tab.url) {
+      showPopupNotice(t('invalidUrl'), 'error');
+      return;
+    }
+    if (/^(?:chrome|chrome-extension|edge|about|devtools):/i.test(tab.url)) {
+      showPopupNotice(t('internalPageError'), 'error');
+      return;
+    }
+    if (!ShortUrlUtils.isSafeHttpUrl(tab.url)) {
       showPopupNotice(t('invalidUrl'), 'error');
       return;
     }
@@ -1038,6 +1149,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (!url) {
       showPopupNotice(t('enterUrlAlert'), 'error');
+      customUrlInput?.focus?.();
       return;
     }
 
@@ -1045,6 +1157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ShortUrlUtils.normalizeHttpUrl(url);
     } catch {
       showPopupNotice(t('invalidUrl'), 'error');
+      customUrlInput?.focus?.();
       return;
     }
 
@@ -1067,6 +1180,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   clearHistoryBtn.addEventListener('click', async () => {
+    if (currentHistoryCount === 0) {
+      showPopupNotice(t('noHistoryToClear'), 'info');
+      return;
+    }
     await confirmCtrl.armOrConfirm(clearHistoryBtn, t('confirmAgain'), async () => {
       await ShortUrlUtils.saveHistory([]);
       setLastShortUrl('');
@@ -1097,12 +1214,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (!deleteOutcome.deletedRemote && deleteOutcome.reason === 'PROVIDER_MISMATCH') {
         showPopupNotice(t('deleteLocalOnly'), 'info');
+      } else if (!deleteOutcome.deletedRemote && deleteOutcome.reason === 'REMOTE_NOT_FOUND') {
+        showPopupNotice(t('deleteRemoteMissing'), 'info');
       } else {
         renderResult({ label: t('deleteSuccess'), autoHideMs: 3000 });
       }
     } catch (error) {
       console.error('Failed to delete URL:', error);
-      renderResult({ label: t('deleteError'), text: error.message });
+      renderResult({
+        label: t('deleteError'),
+        text: ShortUrlUtils.formatHttpErrorMessage(error, activeLanguage),
+        isError: true
+      });
     }
   };
 
@@ -1130,23 +1253,44 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === 'local' && changes.history && historyLoaded) {
         void loadHistory();
+      } else if (areaName === 'sync') {
+        if (changes.themePreference) {
+          currentTheme = changes.themePreference.newValue || 'light';
+          ShortUrlUtils.applyTheme(currentTheme, themeToggleBtn, getThemeLabels());
+        }
+        if (changes.languagePreference) {
+          userLanguagePreference = changes.languagePreference.newValue || 'auto';
+          if (languageSelect) languageSelect.value = userLanguagePreference;
+          activeLanguage = ShortUrlUtils.resolveLanguage(userLanguagePreference);
+          applyTranslations();
+          renderClosedTabs();
+          if (activeTab === 'shorten') {
+            void loadHistory();
+          }
+        }
       }
     });
   }
 
   updateQrButtonState();
 
-  const [syncPrefs, localState, initialSessions] = await Promise.all([
-    chrome.storage.sync.get(['themePreference', 'languagePreference']),
-    chrome.storage.local.get('activePopupTab'),
-    chrome.sessions.getRecentlyClosed({ maxResults: 25 }).catch((error) => {
-      console.error('Error loading closed tabs:', error);
-      return null;
-    })
-  ]);
+  let syncPrefs = {};
+  let localState = {};
+  let initialSessions = null;
+  try {
+    [syncPrefs, localState, initialSessions] = await Promise.all([
+      chrome.storage.sync.get(['themePreference', 'languagePreference']),
+      chrome.storage.local.get('activePopupTab'),
+      chrome.sessions.getRecentlyClosed({ maxResults: 25 }).catch((error) => {
+        console.error('Error loading closed tabs:', error);
+        return null;
+      })
+    ]);
+  } catch (error) {
+    console.error('Popup init storage error:', error);
+  }
 
-  ShortUrlUtils.applyTheme(syncPrefs.themePreference || 'light', themeToggleBtn);
-
+  currentTheme = syncPrefs.themePreference || 'light';
   userLanguagePreference = syncPrefs.languagePreference || 'auto';
   activeLanguage = ShortUrlUtils.resolveLanguage(userLanguagePreference);
   if (languageSelect) languageSelect.value = userLanguagePreference;
@@ -1154,6 +1298,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (initialSessions === null) {
     if (tabCountBadge) tabCountBadge.textContent = 0;
+    if (closedTabsSummary) closedTabsSummary.textContent = t('recentClosedCount').replace('{count}', 0);
     renderClosedTabsMessage(t('closedTabsError'));
   } else {
     updateClosedTabsUI(initialSessions);

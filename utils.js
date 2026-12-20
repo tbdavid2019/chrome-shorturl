@@ -2,18 +2,64 @@
 (function (global) {
   'use strict';
 
-  const DEFAULT_BASE_URL = 'https://aiurl.tw/api/link/create';
-  const DEFAULT_HOST_ORIGINS = ['https://aiurl.tw/*', 'https://glsoft.ai/*'];
+  const DEFAULT_BASE_URL = 'https://glsoft.ai/api/link/create';
+  const DEFAULT_BACKUP_PLACEHOLDER_URL = 'https://aiurl.tw/api/link/create';
+  const DEFAULT_HOST_ORIGINS = ['https://glsoft.ai/*', 'https://aiurl.tw/*'];
   const HISTORY_MAX_ITEMS = 500;
   const DEFAULT_FETCH_TIMEOUT_MS = 8000;
+  const MAX_URL_LENGTH = 8192;
+  const MAX_TEXT_LENGTH = 500;
+  const MAX_FAVICON_DATA_URI_LENGTH = 100000;
+  const RESERVED_NON_HTTP_SCHEMES = new Set([
+    'javascript', 'data', 'file', 'vbscript', 'blob', 'about', 'chrome', 'chrome-extension', 'edge', 'mailto', 'tel', 'ftp'
+  ]);
 
-  const SUN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: currentColor;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
-  const MOON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: currentColor;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+  const EXPIRATION_OPTIONS = [
+    { value: '', labelKey: 'expirationNever' },
+    { value: '1 hour', labelKey: 'expiration1h' },
+    { value: '1 day', labelKey: 'expiration1d' },
+    { value: '1 week', labelKey: 'expiration1w' },
+    { value: '1 month', labelKey: 'expiration1m' }
+  ];
+
+  const ICONS = {
+    sun: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>',
+    moon: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>',
+    stats: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>',
+    edit: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>',
+    trash: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
+    check: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+    alert: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+    xCircle: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>',
+    clock: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+    comment: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
+    tag: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>',
+    globe: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>',
+    eye: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+    eyeOff: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>',
+    lock: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
+    save: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>',
+    x: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+    refresh: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>',
+    copy: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
+    qr: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="3" height="3"></rect><line x1="19" y1="14" x2="21" y2="14"></line><line x1="19" y1="19" x2="21" y2="19"></line><line x1="14" y1="21" x2="17" y2="21"></line></svg>',
+    info: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
+  };
+
+  const SUN_SVG = ICONS.sun;
+  const MOON_SVG = ICONS.moon;
+
+  const hasControlChars = (str) => /[\u0000-\u001f\u007f]/.test(str);
+
+  const truncateText = (value, maxLength = MAX_TEXT_LENGTH) => {
+    if (typeof value !== 'string') return '';
+    return value.length > maxLength ? value.slice(0, maxLength) : value;
+  };
 
   const isSafeHttpUrl = (rawUrl) => {
     if (typeof rawUrl !== 'string') return false;
     const trimmed = rawUrl.trim();
-    if (!trimmed) return false;
+    if (!trimmed || trimmed.length > MAX_URL_LENGTH || hasControlChars(trimmed)) return false;
     try {
       const parsed = new URL(trimmed);
       return parsed.protocol === 'http:' || parsed.protocol === 'https:';
@@ -25,7 +71,7 @@
   const isSafeHttpsUrl = (rawUrl) => {
     if (typeof rawUrl !== 'string') return false;
     const trimmed = rawUrl.trim();
-    if (!trimmed) return false;
+    if (!trimmed || trimmed.length > MAX_URL_LENGTH || hasControlChars(trimmed)) return false;
     try {
       const parsed = new URL(trimmed);
       return parsed.protocol === 'https:';
@@ -34,15 +80,25 @@
     }
   };
 
-  // Allow only raster base64 data URIs (explicitly rejecting data:image/svg+xml) or http(s) URLs
+  // Allow only size-capped raster base64 data URIs (explicitly rejecting SVG) or HTTPS URLs (no plaintext HTTP)
   const isSafeFaviconUrl = (rawUrl) => {
     if (typeof rawUrl !== 'string') return false;
     const trimmed = rawUrl.trim();
-    if (!trimmed) return false;
+    if (!trimmed || hasControlChars(trimmed)) return false;
     if (/^data:image\/(?:png|jpeg|jpg|gif|webp|x-icon|vnd\.microsoft\.icon);base64,/i.test(trimmed)) {
-      return true;
+      return trimmed.length <= MAX_FAVICON_DATA_URI_LENGTH;
     }
-    return isSafeHttpUrl(trimmed);
+    return isSafeHttpsUrl(trimmed);
+  };
+
+  const isValidSlug = (slug) => {
+    if (typeof slug !== 'string') return false;
+    const trimmed = slug.trim();
+    if (!trimmed || trimmed.length > 200) return false;
+    if (hasControlChars(trimmed)) return false;
+    if (/[\s/\\?#@]/.test(trimmed)) return false;
+    if (trimmed.includes('..')) return false;
+    return true;
   };
 
   const getUrlOrigin = (rawUrl) => {
@@ -62,19 +118,35 @@
     if (!trimmed) {
       throw new Error('Empty URL');
     }
+    if (trimmed.length > MAX_URL_LENGTH) {
+      throw new Error('URL exceeds maximum length');
+    }
+    if (hasControlChars(trimmed)) {
+      throw new Error('Invalid characters in URL');
+    }
+    if (/^[\\/]{2,}/.test(trimmed)) {
+      throw new Error('Invalid URL format');
+    }
 
-    const hasExplicitScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) && !/^[^/:]+:\d+(\/|$)/.test(trimmed);
-    if (hasExplicitScheme) {
-      const parsed = new URL(trimmed);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    const schemeMatch = trimmed.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+    if (schemeMatch) {
+      const candidateScheme = schemeMatch[1].toLowerCase();
+      if (RESERVED_NON_HTTP_SCHEMES.has(candidateScheme)) {
         throw new Error('Unsupported URL protocol');
       }
-      return parsed.toString();
+      const looksLikeHostPort = /^([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*|localhost):(\d{1,5})(\/|$|\?|#)/i.test(trimmed);
+      if (candidateScheme === 'http' || candidateScheme === 'https' || !looksLikeHostPort) {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          throw new Error('Unsupported URL protocol');
+        }
+        return parsed.toString();
+      }
     }
 
     const withHttps = `https://${trimmed}`;
     const parsed = new URL(withHttps);
-    if (!parsed.hostname) {
+    if (!parsed.hostname || !/^(?:localhost|\d{1,3}(?:\.\d{1,3}){3}|\[.*\]|.+\..+)$/i.test(parsed.hostname)) {
       throw new Error('Invalid URL');
     }
     return parsed.toString();
@@ -93,8 +165,8 @@
   };
 
   const deriveApiEndpoint = (baseUrl, endpointPath = '') => {
-    if (!isSafeHttpUrl(baseUrl)) {
-      throw new Error('Invalid API base URL');
+    if (!isSafeHttpsUrl(baseUrl)) {
+      throw new Error('API endpoint must use HTTPS');
     }
     const parsed = new URL(baseUrl.trim());
     const cleanBase = `${parsed.origin}${parsed.pathname}`
@@ -106,7 +178,7 @@
   };
 
   const getOriginPattern = (rawUrl) => {
-    if (!isSafeHttpUrl(rawUrl)) return null;
+    if (!isSafeHttpsUrl(rawUrl)) return null;
     try {
       return `${new URL(rawUrl.trim()).origin}/*`;
     } catch {
@@ -119,35 +191,132 @@
     const list = Array.isArray(urls) ? urls : [urls];
     for (const rawUrl of list) {
       const pattern = getOriginPattern(rawUrl);
-      if (pattern && pattern.startsWith('https://') && !DEFAULT_HOST_ORIGINS.includes(pattern)) {
+      if (pattern && !DEFAULT_HOST_ORIGINS.includes(pattern)) {
         patterns.add(pattern);
       }
     }
     return Array.from(patterns);
   };
 
-  const fetchWithTimeout = async (url, options = {}, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) => {
+  const createAbortControllerWithTimeout = (callerSignal, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) => {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     let timerId = null;
-    if (controller && timeoutMs > 0) {
-      timerId = setTimeout(() => {
-        controller.abort();
-      }, timeoutMs);
+    let timedOut = false;
+
+    const onCallerAbort = () => {
+      if (controller && !controller.signal.aborted) {
+        controller.abort(callerSignal?.reason);
+      }
+    };
+
+    if (controller) {
+      if (callerSignal) {
+        if (callerSignal.aborted) {
+          onCallerAbort();
+        } else if (typeof callerSignal.addEventListener === 'function') {
+          callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+        }
+      }
+      if (timeoutMs > 0) {
+        timerId = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs);
+      }
     }
 
-    try {
-      const fetchOpts = controller ? { ...options, signal: controller.signal } : options;
-      return await fetch(url, fetchOpts);
-    } catch (error) {
-      if (error && error.name === 'AbortError') {
-        throw new Error('Request timed out');
-      }
-      throw error;
-    } finally {
+    const cleanup = () => {
       if (timerId !== null) {
         clearTimeout(timerId);
+        timerId = null;
+      }
+      if (callerSignal && typeof callerSignal.removeEventListener === 'function') {
+        callerSignal.removeEventListener('abort', onCallerAbort);
+      }
+    };
+
+    return {
+      signal: controller ? controller.signal : callerSignal,
+      didTimeout: () => timedOut,
+      cleanup
+    };
+  };
+
+  const normalizeAbortError = (error, didTimeout) => {
+    if (error && error.name === 'AbortError') {
+      if (didTimeout) {
+        const timeoutErr = new Error('Request timed out');
+        timeoutErr.isTimeout = true;
+        return timeoutErr;
+      }
+      return error;
+    }
+    return error;
+  };
+
+  const fetchWithTimeout = async (url, options = {}, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) => {
+    const guard = createAbortControllerWithTimeout(options.signal, timeoutMs);
+    try {
+      const fetchOpts = guard.signal ? { ...options, signal: guard.signal } : options;
+      return await fetch(url, fetchOpts);
+    } catch (error) {
+      throw normalizeAbortError(error, guard.didTimeout());
+    } finally {
+      guard.cleanup();
+    }
+  };
+
+  const fetchResponseTextWithTimeout = async (url, options = {}, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) => {
+    const guard = createAbortControllerWithTimeout(options.signal, timeoutMs);
+    try {
+      const fetchOpts = guard.signal ? { ...options, signal: guard.signal } : options;
+      const response = await fetch(url, fetchOpts);
+      let text = '';
+      if (typeof response.text === 'function') {
+        text = await response.text();
+      } else if (typeof response.json === 'function') {
+        const parsed = await response.json();
+        text = parsed === undefined || parsed === null ? '' : JSON.stringify(parsed);
+      }
+      return { response, text };
+    } catch (error) {
+      throw normalizeAbortError(error, guard.didTimeout());
+    } finally {
+      guard.cleanup();
+    }
+  };
+
+  const buildHttpError = (response, bodyText = '') => {
+    const status = Number(response?.status) || 0;
+    const err = new Error(`HTTP error! status: ${status}`);
+    err.status = status;
+    const retryAfter = typeof response?.headers?.get === 'function' ? response.headers.get('retry-after') : null;
+    if (retryAfter) {
+      err.retryAfter = retryAfter;
+    }
+    if (typeof bodyText === 'string' && bodyText.trim()) {
+      const snippet = bodyText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (snippet) {
+        try {
+          const parsed = JSON.parse(bodyText);
+          const msg = parsed?.message || parsed?.error || '';
+          err.serverMessage = typeof msg === 'string' ? msg.trim().slice(0, 200) : snippet;
+        } catch {
+          err.serverMessage = snippet;
+        }
       }
     }
+    return err;
+  };
+
+  const isRetryableFailoverError = (error) => {
+    if (!error) return false;
+    if (error.name === 'AbortError' && !error.isTimeout) return false;
+    if (error.isTimeout) return true;
+    const status = Number(error.status) || 0;
+    if (status === 0) return true;
+    if (status === 429 || status >= 500) return true;
+    return false;
   };
 
   const resolveProviderForShortUrl = (shortUrl, settings = {}, explicitApiOrigin = null) => {
@@ -162,7 +331,7 @@
     for (const candidate of candidates) {
       const apiUrl = typeof candidate.apiUrl === 'string' ? candidate.apiUrl.trim() : '';
       const token = typeof candidate.token === 'string' ? candidate.token.trim() : '';
-      if (!apiUrl || !token || !isSafeHttpUrl(apiUrl)) continue;
+      if (!apiUrl || !token || !isSafeHttpsUrl(apiUrl)) continue;
       const origin = getUrlOrigin(apiUrl);
       if (origin && origin === targetOrigin) {
         return { apiUrl, token, origin, role: candidate.role };
@@ -172,41 +341,62 @@
     return null;
   };
 
-  const shortenViaApi = async ({ url, apiUrl, apiToken, comment = null, slug = null, expiration = null, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS }) => {
-    if (!isSafeHttpUrl(apiUrl) || !apiToken || !String(apiToken).trim()) {
-      throw new Error('API settings are not configured');
+  const shortenViaApi = async ({ url, apiUrl, apiToken, comment = null, slug = null, expiration = null, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS, signal = undefined }) => {
+    if (!isSafeHttpsUrl(apiUrl) || !apiToken || !String(apiToken).trim()) {
+      const err = new Error('API settings are not configured');
+      err.code = 'MISSING_API_CONFIG';
+      throw err;
     }
 
     const targetUrl = normalizeHttpUrl(url);
-    const requestBody = { url: targetUrl };
-    if (comment) requestBody.comment = comment;
-    if (slug) requestBody.slug = slug;
-    if (expiration) requestBody.expiration = expiration;
+    const trimmedSlug = typeof slug === 'string' ? slug.trim() : '';
+    if (trimmedSlug && !isValidSlug(trimmedSlug)) {
+      const err = new Error('Invalid custom slug');
+      err.code = 'INVALID_SLUG';
+      throw err;
+    }
 
-    const response = await fetchWithTimeout(
-      apiUrl.trim(),
+    const requestBody = { url: targetUrl };
+    if (comment) requestBody.comment = truncateText(String(comment));
+    if (trimmedSlug) requestBody.slug = trimmedSlug;
+    if (expiration) requestBody.expiration = truncateText(String(expiration), 40);
+
+    const parsedEndpoint = new URL(apiUrl.trim());
+    const cleanRequestUrl = `${parsedEndpoint.origin}${parsedEndpoint.pathname}`;
+
+    const { response, text } = await fetchResponseTextWithTimeout(
+      cleanRequestUrl,
       {
         method: 'POST',
         headers: {
           authorization: `Bearer ${String(apiToken).trim()}`,
           'content-type': 'application/json'
         },
-        body: JSON.stringify(requestBody)
+        body: JSON.stringify(requestBody),
+        signal
       },
       timeoutMs
     );
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      throw buildHttpError(response, text);
     }
 
-    const data = await response.json();
-    if (!data || !data.link || !data.link.slug) {
-      throw new Error('Invalid response: no link or slug field');
+    let data;
+    try {
+      data = text && text.trim() ? JSON.parse(text) : {};
+    } catch {
+      throw new Error('Invalid JSON response from API');
     }
 
-    const shortLink = `${deriveApiEndpoint(apiUrl, '')}/${data.link.slug}`;
-    if (!isSafeHttpUrl(shortLink)) {
+    const returnedSlug = data?.link?.slug;
+    if (!isValidSlug(returnedSlug)) {
+      throw new Error('Invalid response: missing or unsafe slug field');
+    }
+
+    const shortLink = `${deriveApiEndpoint(cleanRequestUrl, '')}/${returnedSlug.trim()}`;
+    const apiOrigin = getUrlOrigin(cleanRequestUrl);
+    if (!isSafeHttpsUrl(shortLink) || getUrlOrigin(shortLink) !== apiOrigin) {
       throw new Error('Invalid short link URL returned by API');
     }
 
@@ -214,98 +404,113 @@
       ...data,
       shortLink,
       normalizedUrl: targetUrl,
-      apiOrigin: getUrlOrigin(apiUrl)
+      apiOrigin
     };
   };
 
-  const shortenUrlWithFallback = async ({ url, baseUrl, token, backupUrl, backupToken, comment = null, slug = null, expiration = null, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS }) => {
+  const shortenUrlWithFallback = async ({ url, baseUrl, token, backupUrl, backupToken, comment = null, slug = null, expiration = null, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS, signal = undefined }) => {
     try {
-      return await shortenViaApi({ url, apiUrl: baseUrl, apiToken: token, comment, slug, expiration, timeoutMs });
+      return await shortenViaApi({ url, apiUrl: baseUrl, apiToken: token, comment, slug, expiration, timeoutMs, signal });
     } catch (primaryError) {
-      if (backupUrl && backupToken) {
+      const canFailover = Boolean(backupUrl && backupToken) && isRetryableFailoverError(primaryError);
+      if (canFailover) {
         try {
-          return await shortenViaApi({ url, apiUrl: backupUrl, apiToken: backupToken, comment, slug, expiration, timeoutMs });
+          return await shortenViaApi({ url, apiUrl: backupUrl, apiToken: backupToken, comment, slug, expiration, timeoutMs, signal });
         } catch (backupError) {
-          throw new Error(`Primary API failed (${primaryError.message}) & Backup API also failed (${backupError.message})`);
+          const combined = new Error(`Primary API failed (${primaryError.message}) & Backup API also failed (${backupError.message})`);
+          combined.status = backupError.status || primaryError.status || 0;
+          combined.primaryError = primaryError;
+          combined.backupError = backupError;
+          throw combined;
         }
       }
       throw primaryError;
     }
   };
 
-  const getUrlStats = async (shortUrl, settingsOrBaseUrl, maybeTokenOrOrigin = null, explicitApiOrigin = null) => {
+  const getUrlStatsDetailed = async (shortUrl, settings = {}, explicitApiOrigin = null, options = {}) => {
     try {
-      let apiUrl;
-      let token;
-
-      if (settingsOrBaseUrl && typeof settingsOrBaseUrl === 'object') {
-        const provider = resolveProviderForShortUrl(shortUrl, settingsOrBaseUrl, maybeTokenOrOrigin || explicitApiOrigin);
-        if (!provider) {
-          return { visits: 0, visitors: 0, referers: 0 };
-        }
-        apiUrl = provider.apiUrl;
-        token = provider.token;
-      } else {
-        apiUrl = settingsOrBaseUrl;
-        token = maybeTokenOrOrigin;
-      }
-
-      if (!shortUrl || !apiUrl || !token || !isSafeHttpUrl(apiUrl)) {
-        return { visits: 0, visitors: 0, referers: 0 };
+      const provider = resolveProviderForShortUrl(shortUrl, settings, explicitApiOrigin);
+      if (!provider) {
+        return { ok: false, reason: 'PROVIDER_MISMATCH', stats: null };
       }
 
       const slug = extractSlug(shortUrl);
-      if (!slug) {
-        return { visits: 0, visitors: 0, referers: 0 };
+      if (!slug || !isValidSlug(slug)) {
+        return { ok: false, reason: 'INVALID_SLUG', stats: null };
       }
 
-      const statsUrl = `${deriveApiEndpoint(apiUrl, '/api/stats/counters')}?slug=${encodeURIComponent(slug)}`;
-      const response = await fetchWithTimeout(statsUrl, {
-        method: 'GET',
-        headers: {
-          authorization: `Bearer ${String(token).trim()}`,
-          'content-type': 'application/json'
-        }
-      });
+      const statsUrl = `${deriveApiEndpoint(provider.apiUrl, '/api/stats/counters')}?slug=${encodeURIComponent(slug)}`;
+      const { response, text } = await fetchResponseTextWithTimeout(
+        statsUrl,
+        {
+          method: 'GET',
+          headers: {
+            authorization: `Bearer ${String(provider.token).trim()}`,
+            'content-type': 'application/json'
+          },
+          signal: options?.signal
+        },
+        options?.timeoutMs || DEFAULT_FETCH_TIMEOUT_MS
+      );
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const httpErr = buildHttpError(response, text);
+        return { ok: false, reason: 'HTTP_ERROR', status: httpErr.status, error: httpErr.message, stats: null };
       }
 
-      const data = await response.json();
-      if (data.data && data.data.length > 0) {
+      let data;
+      try {
+        data = text && text.trim() ? JSON.parse(text) : {};
+      } catch {
+        return { ok: false, reason: 'INVALID_JSON', error: 'Invalid JSON response', stats: null };
+      }
+
+      if (Array.isArray(data?.data) && data.data.length > 0) {
         return {
-          visits: parseInt(data.data[0].visits, 10) || 0,
-          visitors: parseInt(data.data[0].visitors, 10) || 0,
-          referers: parseInt(data.data[0].referers, 10) || 0
+          ok: true,
+          reason: null,
+          stats: {
+            visits: parseInt(data.data[0].visits, 10) || 0,
+            visitors: parseInt(data.data[0].visitors, 10) || 0,
+            referers: parseInt(data.data[0].referers, 10) || 0
+          }
         };
       }
 
-      return { visits: 0, visitors: 0, referers: 0 };
+      return {
+        ok: true,
+        reason: null,
+        stats: { visits: 0, visitors: 0, referers: 0 }
+      };
     } catch (error) {
+      if (error && error.name === 'AbortError' && !error.isTimeout) {
+        return { ok: false, reason: 'ABORTED', error: error.message, stats: null };
+      }
       console.error('Failed to get stats:', error);
-      return { visits: 0, visitors: 0, referers: 0 };
+      return {
+        ok: false,
+        reason: error?.isTimeout ? 'TIMEOUT' : 'NETWORK_ERROR',
+        status: error?.status || 0,
+        error: error?.message || 'Unknown error',
+        stats: null
+      };
     }
   };
 
-  const parseOptionalJsonResponse = async (response) => {
-    if (typeof response.text === 'function') {
-      const raw = await response.text();
-      if (!raw || !raw.trim()) return {};
-      try {
-        return JSON.parse(raw);
-      } catch {
-        return {};
-      }
+  // Returns { visits, visitors, referers } on success, or null when lookup fails / provider mismatches
+  const getUrlStats = async (shortUrl, settings = {}, explicitApiOrigin = null, options = {}) => {
+    const result = await getUrlStatsDetailed(shortUrl, settings, explicitApiOrigin, options);
+    return result.ok ? result.stats : null;
+  };
+
+  const parseOptionalJsonText = (rawText) => {
+    if (typeof rawText !== 'string' || !rawText.trim()) return {};
+    try {
+      return JSON.parse(rawText);
+    } catch {
+      throw new Error('Invalid JSON response from API');
     }
-    if (typeof response.json === 'function') {
-      try {
-        return (await response.json()) || {};
-      } catch {
-        return {};
-      }
-    }
-    return {};
   };
 
   const editShortUrl = async ({ item, newUrl, newComment = '', newSlug = '', newExpiration = '', settings = {}, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS }) => {
@@ -319,8 +524,14 @@
     const normalizedUrl = normalizeHttpUrl(newUrl);
     const originalSlug = extractSlug(item.short);
     const trimmedSlug = typeof newSlug === 'string' ? newSlug.trim() : '';
-    const trimmedComment = typeof newComment === 'string' ? newComment.trim() : '';
-    const trimmedExpiration = typeof newExpiration === 'string' ? newExpiration.trim() : '';
+    if (trimmedSlug && !isValidSlug(trimmedSlug)) {
+      const err = new Error('Invalid custom slug');
+      err.code = 'INVALID_SLUG';
+      throw err;
+    }
+
+    const trimmedComment = truncateText(typeof newComment === 'string' ? newComment.trim() : '');
+    const trimmedExpiration = truncateText(typeof newExpiration === 'string' ? newExpiration.trim() : '', 40);
     const editApiUrl = deriveApiEndpoint(provider.apiUrl, '/api/link/edit');
 
     const requestBody = {
@@ -333,7 +544,7 @@
       requestBody.oldSlug = originalSlug;
     }
 
-    const response = await fetchWithTimeout(
+    const { response, text } = await fetchResponseTextWithTimeout(
       editApiUrl,
       {
         method: 'PUT',
@@ -347,22 +558,29 @@
     );
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      throw buildHttpError(response, text);
     }
 
-    const data = await parseOptionalJsonResponse(response);
+    const data = parseOptionalJsonText(text);
     const returnedSlug = data?.link?.slug || trimmedSlug || originalSlug;
     let updatedShort = item.short;
 
-    if (data?.shortLink && isSafeHttpUrl(data.shortLink)) {
-      updatedShort = data.shortLink;
+    if (data?.shortLink) {
+      if (isSafeHttpsUrl(data.shortLink) && getUrlOrigin(data.shortLink) === provider.origin) {
+        updatedShort = data.shortLink;
+      } else {
+        throw new Error('API returned a short link from an unexpected origin');
+      }
     } else if (data?.link?.slug) {
-      updatedShort = `${deriveApiEndpoint(provider.apiUrl, '')}/${data.link.slug}`;
+      if (!isValidSlug(data.link.slug)) {
+        throw new Error('Invalid slug returned by API');
+      }
+      updatedShort = `${deriveApiEndpoint(provider.apiUrl, '')}/${data.link.slug.trim()}`;
     } else if (trimmedSlug && trimmedSlug !== originalSlug) {
       updatedShort = `${deriveApiEndpoint(provider.apiUrl, '')}/${trimmedSlug}`;
     }
 
-    if (!isSafeHttpUrl(updatedShort)) {
+    if (!isSafeHttpsUrl(updatedShort) || getUrlOrigin(updatedShort) !== provider.origin) {
       updatedShort = item.short;
     }
 
@@ -384,7 +602,7 @@
 
     const slug = extractSlug(item.short);
     const deleteApiUrl = deriveApiEndpoint(provider.apiUrl, '/api/link/delete');
-    const response = await fetchWithTimeout(
+    const { response, text } = await fetchResponseTextWithTimeout(
       deleteApiUrl,
       {
         method: 'POST',
@@ -397,8 +615,12 @@
       timeoutMs
     );
 
+    if (response.status === 404) {
+      return { deletedRemote: false, reason: 'REMOTE_NOT_FOUND', status: 404 };
+    }
+
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      throw buildHttpError(response, text);
     }
 
     return { deletedRemote: true };
@@ -430,19 +652,66 @@
     return item.id || `${item.createdAt || 0}|${item.short || ''}`;
   };
 
+  const sanitizeHistoryEntry = (entry) => {
+    if (!entry || typeof entry !== 'object') return entry;
+    const shortVal = typeof entry.short === 'string' ? entry.short.slice(0, MAX_URL_LENGTH) : '';
+    const originalVal = typeof entry.original === 'string' ? entry.original.slice(0, MAX_URL_LENGTH) : '';
+    const idVal = typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : createHistoryItemId();
+    const originVal = typeof entry.apiOrigin === 'string' && entry.apiOrigin.trim()
+      ? entry.apiOrigin.trim()
+      : (getUrlOrigin(shortVal) || '');
+    return {
+      ...entry,
+      id: idVal,
+      apiOrigin: originVal,
+      short: shortVal,
+      original: originalVal,
+      title: truncateText(typeof entry.title === 'string' ? entry.title : ''),
+      comment: truncateText(typeof entry.comment === 'string' ? entry.comment : ''),
+      slug: truncateText(typeof entry.slug === 'string' ? entry.slug : '', 200),
+      expiration: truncateText(typeof entry.expiration === 'string' ? entry.expiration : '', 40),
+      createdAt: Number.isFinite(Number(entry.createdAt)) ? Number(entry.createdAt) : Date.now()
+    };
+  };
+
   const ensureHistoryIds = (items) => {
-    if (!Array.isArray(items)) return [];
-    return items.map((item) => {
+    if (!Array.isArray(items)) return { items: [], changed: false };
+    let changed = false;
+    const next = items.map((item) => {
       if (!item || typeof item !== 'object') return item;
-      if (item.id) return item;
+      if (typeof item.id === 'string' && item.id.trim()) return item;
+      changed = true;
       return { ...item, id: createHistoryItemId() };
     });
+    return { items: next, changed };
+  };
+
+  const writeHistoryLocal = async (items, markMigrated = false) => {
+    const payload = { history: items };
+    if (markMigrated) {
+      payload.historyMigratedFromSync = true;
+    }
+    try {
+      await chrome.storage.local.set(payload);
+    } catch (error) {
+      const msg = String(error?.message || '');
+      if (/quota/i.test(msg) && items.length > 50) {
+        const trimmed = items.slice(0, Math.max(50, Math.floor(items.length * 0.8)));
+        await chrome.storage.local.set({ ...payload, history: trimmed });
+        return trimmed;
+      }
+      throw error;
+    }
+    return items;
   };
 
   const migrateHistoryUnlocked = async () => {
     const localData = await chrome.storage.local.get(['history', 'historyMigratedFromSync']);
-    const localHistory = ensureHistoryIds(Array.isArray(localData?.history) ? localData.history : []);
+    const { items: localHistory, changed: idsAdded } = ensureHistoryIds(Array.isArray(localData?.history) ? localData.history : []);
     if (localData?.historyMigratedFromSync === true) {
+      if (idsAdded) {
+        return await writeHistoryLocal(localHistory, false);
+      }
       return localHistory;
     }
 
@@ -470,16 +739,13 @@
       const dedupeKey = `${item.short || ''}|${item.createdAt || ''}`;
       if (seen.has(dedupeKey)) continue;
       seen.add(dedupeKey);
-      merged.push(item.id ? item : { ...item, id: createHistoryItemId() });
+      merged.push(typeof item.id === 'string' && item.id.trim() ? item : { ...item, id: createHistoryItemId() });
     }
 
     merged.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
     const trimmed = merged.slice(0, HISTORY_MAX_ITEMS);
 
-    await chrome.storage.local.set({
-      history: trimmed,
-      historyMigratedFromSync: true
-    });
+    await writeHistoryLocal(trimmed, true);
 
     if (syncHistory.length > 0) {
       try {
@@ -497,29 +763,15 @@
   const getHistory = async () => withHistoryLock(migrateHistoryUnlocked);
 
   const saveHistory = async (items) => withHistoryLock(async () => {
-    const normalized = ensureHistoryIds(Array.isArray(items) ? items : []).slice(0, HISTORY_MAX_ITEMS);
-    await chrome.storage.local.set({
-      history: normalized,
-      historyMigratedFromSync: true
-    });
-    return normalized;
+    const normalized = ensureHistoryIds(Array.isArray(items) ? items : []).items.slice(0, HISTORY_MAX_ITEMS);
+    return await writeHistoryLocal(normalized, false);
   });
 
   const prependHistoryItem = async (entry) => withHistoryLock(async () => {
     const current = await migrateHistoryUnlocked();
-    const stamped = entry && typeof entry === 'object'
-      ? {
-          id: entry.id || createHistoryItemId(),
-          apiOrigin: entry.apiOrigin || getUrlOrigin(entry.short) || '',
-          ...entry
-        }
-      : entry;
+    const stamped = sanitizeHistoryEntry(entry);
     const nextHistory = [stamped, ...current].slice(0, HISTORY_MAX_ITEMS);
-    await chrome.storage.local.set({
-      history: nextHistory,
-      historyMigratedFromSync: true
-    });
-    return nextHistory;
+    return await writeHistoryLocal(nextHistory, false);
   });
 
   const matchesHistoryTarget = (item, targetKey) => {
@@ -537,42 +789,40 @@
       }
       return item;
     });
-    await chrome.storage.local.set({
-      history: nextHistory,
-      historyMigratedFromSync: true
-    });
-    return { history: nextHistory, updatedItem };
+    const saved = updatedItem ? await writeHistoryLocal(nextHistory, false) : current;
+    return { history: saved, updatedItem };
   });
 
   const removeHistoryItem = async (targetKey) => withHistoryLock(async () => {
     const current = await migrateHistoryUnlocked();
     const nextHistory = current.filter(item => !matchesHistoryTarget(item, targetKey));
-    await chrome.storage.local.set({
-      history: nextHistory,
-      historyMigratedFromSync: true
-    });
-    return nextHistory;
+    if (nextHistory.length === current.length) return current;
+    return await writeHistoryLocal(nextHistory, false);
   });
 
   const mergeHistoryStats = async (statsByKey) => withHistoryLock(async () => {
     const current = await migrateHistoryUnlocked();
     if (!statsByKey || typeof statsByKey !== 'object') return current;
     const now = Date.now();
+    let changed = false;
     const nextHistory = current.map((item) => {
       const key = getHistoryItemKey(item);
-      const stats = statsByKey[key] || statsByKey[item.id] || statsByKey[item.short];
-      if (!stats) return item;
+      const candidate = statsByKey[key] || statsByKey[item.id] || statsByKey[item.short];
+      // Strictly skip null/invalid results so cached stats are never wiped on error
+      if (!candidate || typeof candidate !== 'object') return item;
+      changed = true;
       return {
         ...item,
-        stats,
+        stats: {
+          visits: parseInt(candidate.visits, 10) || 0,
+          visitors: parseInt(candidate.visitors, 10) || 0,
+          referers: parseInt(candidate.referers, 10) || 0
+        },
         statsUpdatedAt: now
       };
     });
-    await chrome.storage.local.set({
-      history: nextHistory,
-      historyMigratedFromSync: true
-    });
-    return nextHistory;
+    if (!changed) return current;
+    return await writeHistoryLocal(nextHistory, false);
   });
 
   const mapWithConcurrency = async (items, concurrency, workerFn, onProgress) => {
@@ -599,6 +849,74 @@
     return results;
   };
 
+  const EXPIRATION_MS_MAP = {
+    '1 hour': 3600 * 1000,
+    '1 day': 24 * 3600 * 1000,
+    '1 week': 7 * 24 * 3600 * 1000,
+    '1 month': 30 * 24 * 3600 * 1000
+  };
+
+  const formatExpiryInfo = (expiration, createdAt, lang = 'en') => {
+    if (!expiration || typeof expiration !== 'string') return null;
+    const key = expiration.trim();
+    const durationMs = EXPIRATION_MS_MAP[key];
+    const baseTs = Number(createdAt);
+    if (!durationMs || !Number.isFinite(baseTs) || baseTs <= 0) {
+      return { text: key, isExpired: false, expiresAt: null };
+    }
+    const expiresAt = baseTs + durationMs;
+    const isExpired = Date.now() >= expiresAt;
+    const dateStr = new Date(expiresAt).toLocaleString(lang === 'zh-TW' ? 'zh-TW' : 'en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    return {
+      text: isExpired
+        ? (lang === 'zh-TW' ? `已過期（${dateStr}）` : `Expired (${dateStr})`)
+        : (lang === 'zh-TW' ? `到期：${dateStr}` : `Expires ${dateStr}`),
+      isExpired,
+      expiresAt
+    };
+  };
+
+  const formatHttpErrorMessage = (error, lang = 'en') => {
+    const isZh = lang === 'zh-TW';
+    if (!error) return isZh ? '發生未知錯誤' : 'Unknown error';
+    if (error.code === 'MISSING_API_CONFIG') {
+      return isZh ? '請先於設定頁填入 HTTPS API 網址與 Token' : 'Configure an HTTPS API URL and token in Settings first.';
+    }
+    if (error.code === 'INVALID_SLUG') {
+      return isZh ? '自訂短碼不可包含空白、斜線、問號、井號、@ 或 ..' : 'Custom slug cannot contain spaces, /, \\, ?, #, @, or ..';
+    }
+    if (error.isTimeout || /timed out/i.test(String(error.message || ''))) {
+      return isZh ? 'API 連線逾時，請稍後重試或檢查網路' : 'Request timed out. Check your network and try again.';
+    }
+    const status = Number(error.status) || 0;
+    const serverSuffix = error.serverMessage ? ` (${error.serverMessage})` : '';
+    if (status === 400 || status === 422) {
+      return isZh ? `請求格式無效 (HTTP ${status})${serverSuffix}` : `Invalid request (HTTP ${status})${serverSuffix}`;
+    }
+    if (status === 401 || status === 403) {
+      return isZh ? `API Token 無效或權限不足 (HTTP ${status})，請至設定頁檢查` : `Invalid or unauthorized API token (HTTP ${status}). Check Settings.`;
+    }
+    if (status === 404) {
+      return isZh ? `找不到該短網址或 API 端點 (HTTP 404)${serverSuffix}` : `Short link or API endpoint not found (HTTP 404)${serverSuffix}`;
+    }
+    if (status === 409) {
+      return isZh ? `自訂短碼已被使用 (HTTP 409)，請換一個名稱` : `Custom slug already exists (HTTP 409). Try another slug.`;
+    }
+    if (status === 429) {
+      const waitHint = error.retryAfter ? (isZh ? `，請於 ${error.retryAfter} 秒後再試` : `, retry after ${error.retryAfter}s`) : '';
+      return isZh ? `請求過於頻繁 (HTTP 429)${waitHint}` : `Rate limit exceeded (HTTP 429)${waitHint}`;
+    }
+    if (status >= 500) {
+      return isZh ? `短網址伺服器暫時異常 (HTTP ${status})，請稍後再試` : `Server error (HTTP ${status}). Please try again later.`;
+    }
+    return String(error.message || error);
+  };
+
   const detectBrowserLanguage = () => {
     const lang = (typeof navigator !== 'undefined' ? navigator.language : '')?.toLowerCase() || '';
     if (lang.includes('zh')) return 'zh-TW';
@@ -610,19 +928,52 @@
     return detectBrowserLanguage();
   };
 
-  const applyTheme = (theme, toggleBtn) => {
+  const applyDocumentLang = (lang) => {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = lang === 'zh-TW' ? 'zh-Hant-TW' : 'en';
+    }
+  };
+
+  const applyTheme = (theme, toggleBtn, labels = null) => {
     if (typeof document === 'undefined') return;
-    if (theme === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      if (toggleBtn) toggleBtn.innerHTML = SUN_SVG;
-    } else {
-      document.documentElement.setAttribute('data-theme', 'light');
-      if (toggleBtn) toggleBtn.innerHTML = MOON_SVG;
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    if (toggleBtn) {
+      toggleBtn.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+      const ariaText = labels
+        ? (isDark ? labels.switchToLight : labels.switchToDark)
+        : (isDark ? 'Switch to light theme' : 'Switch to dark theme');
+      toggleBtn.setAttribute('aria-label', ariaText);
+      toggleBtn.title = ariaText;
+      toggleBtn.setAttribute('aria-pressed', String(isDark));
+    }
+  };
+
+  const copyTextWithFeedback = async ({ text, button, copiedLabel, restoreHtml, onFailure }) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (button) {
+        button.textContent = copiedLabel;
+        button.classList?.add('copied');
+        setTimeout(() => {
+          button.innerHTML = restoreHtml;
+          button.classList?.remove('copied');
+        }, 1600);
+      }
+      return true;
+    } catch (error) {
+      if (typeof onFailure === 'function') {
+        onFailure(error);
+      } else {
+        console.error('Copy failed:', error);
+      }
+      return false;
     }
   };
 
   const createConfirmController = (timeoutMs = 3500) => {
     const armedButtons = new Map();
+    const pendingButtons = new Set();
 
     const disarm = (button) => {
       const state = armedButtons.get(button);
@@ -643,10 +994,18 @@
     };
 
     const armOrConfirm = async (button, confirmLabel, onConfirm) => {
-      if (!button) return;
+      if (!button || pendingButtons.has(button)) return;
       if (armedButtons.has(button)) {
         disarm(button);
-        await onConfirm();
+        pendingButtons.add(button);
+        const prevDisabled = button.disabled;
+        button.disabled = true;
+        try {
+          await onConfirm();
+        } finally {
+          pendingButtons.delete(button);
+          button.disabled = prevDisabled;
+        }
         return;
       }
 
@@ -669,14 +1028,18 @@
 
   const api = {
     DEFAULT_BASE_URL,
+    DEFAULT_BACKUP_PLACEHOLDER_URL,
     DEFAULT_HOST_ORIGINS,
     HISTORY_MAX_ITEMS,
     DEFAULT_FETCH_TIMEOUT_MS,
+    EXPIRATION_OPTIONS,
+    ICONS,
     SUN_SVG,
     MOON_SVG,
     isSafeHttpUrl,
     isSafeHttpsUrl,
     isSafeFaviconUrl,
+    isValidSlug,
     getUrlOrigin,
     normalizeHttpUrl,
     extractSlug,
@@ -684,10 +1047,13 @@
     getOriginPattern,
     getCustomApiOriginPatterns,
     fetchWithTimeout,
+    fetchResponseTextWithTimeout,
+    isRetryableFailoverError,
     resolveProviderForShortUrl,
     shortenViaApi,
     shortenUrlWithFallback,
     getUrlStats,
+    getUrlStatsDetailed,
     editShortUrl,
     deleteShortUrl,
     withHistoryLock,
@@ -701,12 +1067,15 @@
     removeHistoryItem,
     mergeHistoryStats,
     mapWithConcurrency,
+    formatExpiryInfo,
+    formatHttpErrorMessage,
     detectBrowserLanguage,
     resolveLanguage,
+    applyDocumentLang,
     applyTheme,
+    copyTextWithFeedback,
     createConfirmController
   };
 
   global.ShortUrlUtils = api;
-  global.getUrlStats = getUrlStats;
 })(typeof self !== 'undefined' ? self : globalThis);

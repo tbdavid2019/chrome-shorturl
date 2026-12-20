@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "__MSG_extDesc__",
   "default_locale": "en",
   "permissions": [
@@ -15,8 +15,8 @@
     "sessions"
   ],
   "host_permissions": [
-    "https://aiurl.tw/*",
-    "https://glsoft.ai/*"
+    "https://glsoft.ai/*",
+    "https://aiurl.tw/*"
   ],
   "optional_host_permissions": [
     "https://*/*"
@@ -26,7 +26,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Short URL"
+    "default_title": "__MSG_extName__"
   },
   "options_page": "options.html",
   "icons": {
