@@ -3,6 +3,6 @@
     "message": "Undo Closed Tabs & Short URL 333"
   },
   "extDesc": {
-    "message": "Instantly restore closed tabs and windows with search filtering, shorten URLs with custom aliases, manage local history, and generate offline QR codes."
+    "message": "Restore closed tabs with search, shorten URLs with custom aliases, manage local history, and generate offline QR codes."
   }
 }

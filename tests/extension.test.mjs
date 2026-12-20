@@ -498,6 +498,10 @@ test('manifest, local assets, HTML parity, and docs hygiene', () => {
   const enMsgs = JSON.parse(readRepoFile('_locales/en/messages.json'));
   const zhMsgs = JSON.parse(readRepoFile('_locales/zh_TW/messages.json'));
   assert.deepEqual(Object.keys(enMsgs).sort(), Object.keys(zhMsgs).sort());
+  for (const [localeName, msgs] of [['en', enMsgs], ['zh_TW', zhMsgs]]) {
+    assert.ok([...msgs.extDesc.message].length <= 132, `${localeName} extDesc must be <= 132 characters for Chrome Web Store`);
+    assert.ok([...msgs.extName.message].length <= 75, `${localeName} extName must be <= 75 characters for Chrome Web Store`);
+  }
 
   // Unused dead assets must stay removed
   for (const deadFile of ['libs/qrcode.mjs', 'icons/image.png', 'icons/image2.png', 'icons/icon.png']) {

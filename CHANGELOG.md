@@ -24,7 +24,7 @@ All notable changes to this project will be documented in this file.
 - **抽出共用 `styles/theme.css` 與統一品牌圖示**: 消除 3 頁重複色票與漂移；重繪 `icons/icon.svg` 並重新輸出 16/48/128 PNG，統一暖黃 `#ffb010` + 深海藍 `#17324d` 雙功能識別；`manifest.json` 的 `default_title` 改為 `__MSG_extName__`。
 - **WCAG 對比度與響應式修正**: 暗色模式危險按鈕改用 `#a9471d`（對比度 `5.82:1`，原 `4.03:1`）並提升表單邊框對比度；修復 `options.html` 密碼框缺少 `padding-right` 導致眼睛圖示蓋字；將 `history.html` 的 fixed 導航鈕改為正常 flex 頂欄消除窄螢幕重疊；補齊三頁 `@media` 響應式佈局與明確 `transition` 屬性（移除 `transition: all`）。
 - **無障礙與 UX 細節**: 補齊 `<html lang>` 與動態切換、`aria-label`/`aria-pressed`、完整 `tablist`/`tabpanel` 與方向鍵切換、`:focus-visible` 外框、錯誤 `role="alert"`、靜態主題切換預設圖示、獨立「搜尋無結果」空狀態與清除搜尋鈕、區分「清除本機」與遠端刪除語意、`Escape` 關閉編輯表單、子分頁點擊單獨開啟分頁、History 頁新增語系切換與實際到期時間／已過期標示、Options 新增「測試連線」與相容端點說明，並移除 emoji 混用。
-- **清理死資產與強化測試打包**: 移除未引用的 `libs/qrcode.mjs`、`icons/image.png`、`icons/image2.png` 與 `icons/icon.png`；新增 `.env.example`（支援 `GLSOFT_PUBLIC_TOKEN` 主預設與 `AIURL_PUBLIC_TOKEN` 備援）並強化 `.gitignore`（忽略 `.env`、`.env.*` 與 `/package/`）；`scripts/package.sh` 改為在暫存目錄安全注入 `.env` 兩組公開 token（不修改原始碼 `background.js`），通過 `node --test` 後輸出至 `package/chrome-shorturl-v<version>.zip`；同步補強 `_locales/en/messages.json`、`README.md` 與 `tests/extension.test.mjs`。
+- **清理死資產與強化測試打包**: 移除未引用的 `libs/qrcode.mjs`、`icons/image.png`、`icons/image2.png` 與 `icons/icon.png`；新增 `.env.example`（支援 `GLSOFT_PUBLIC_TOKEN` 主預設與 `AIURL_PUBLIC_TOKEN` 備援）並強化 `.gitignore`（忽略 `.env`、`.env.*` 與 `/package/`）；`scripts/package.sh` 改為在暫存目錄安全注入 `.env` 兩組公開 token（不修改原始碼 `background.js`），通過 `node --test` 後輸出至 `package/chrome-shorturl-v<version>.zip`；縮短 `_locales/en/messages.json` 的 `extDesc` 至 119 字元以符合 Chrome Web Store 132 字元上限並加入自動測試斷言；同步補強 `README.md` 與 `tests/extension.test.mjs`。
 
 ---
 
