@@ -188,3 +188,22 @@ a {
   justify-content: center;
   flex-shrink: 0;
 }
+
+.site-favicon {
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advanced-fields.open {
+    animation: none !important;
+  }
+
+  .hero-restore-btn:hover,
+  .button:hover:not(:disabled),
+  .toolbar-btn:hover:not(:disabled),
+  .btn:hover:not(:disabled) {
+    transform: none !important;
+  }
+}

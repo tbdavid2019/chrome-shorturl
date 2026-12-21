@@ -149,29 +149,69 @@ const runDeduplicatedShorten = async ({ url, title, comment, slug, expiration, l
   return task;
 };
 
-chrome.runtime.onInstalled.addListener((details) => {
-  void rebuildContextMenus();
+const LEGACY_DEFAULT_ORIGINS = new Set(['https://aiurl.tw', 'http://aiurl.tw']);
 
-  // Seed default glsoft.ai primary & optional aiurl.tw backup strictly on fresh install (never re-inject on updates)
-  if (details?.reason === 'install') {
-    chrome.storage.sync.get(['baseUrl', 'token', 'backupUrl', 'backupToken'], (result) => {
+const migrateOrSeedApiDefaults = (reason = 'update') => {
+  chrome.storage.sync.get(
+    ['baseUrl', 'token', 'backupUrl', 'backupToken', 'migratedPrimaryToGlsoftV25'],
+    (result) => {
       if (chrome.runtime.lastError) {
         console.warn('storage.sync.get warning:', chrome.runtime.lastError.message);
         return;
       }
+
       const updates = {};
-      if (!result?.baseUrl) {
-        updates.baseUrl = ShortUrlUtils.DEFAULT_BASE_URL;
+      if (reason === 'install') {
+        if (!result?.baseUrl) {
+          updates.baseUrl = ShortUrlUtils.DEFAULT_BASE_URL;
+        }
+        if (!result?.token && DEFAULT_PRIMARY_TOKEN) {
+          updates.token = DEFAULT_PRIMARY_TOKEN;
+        }
+        if (!result?.backupUrl && DEFAULT_BACKUP_TOKEN) {
+          updates.backupUrl = ShortUrlUtils.DEFAULT_BACKUP_PLACEHOLDER_URL;
+        }
+        if (!result?.backupToken && DEFAULT_BACKUP_TOKEN) {
+          updates.backupToken = DEFAULT_BACKUP_TOKEN;
+        }
+        if (!result?.migratedPrimaryToGlsoftV25) {
+          updates.migratedPrimaryToGlsoftV25 = true;
+        }
+      } else if (!result?.migratedPrimaryToGlsoftV25) {
+        const currentBaseUrl = typeof result?.baseUrl === 'string' ? result.baseUrl.trim() : '';
+        const currentOrigin = ShortUrlUtils.getUrlOrigin(currentBaseUrl);
+
+        if (!currentBaseUrl || LEGACY_DEFAULT_ORIGINS.has(currentOrigin)) {
+          updates.baseUrl = ShortUrlUtils.DEFAULT_BASE_URL;
+
+          if (LEGACY_DEFAULT_ORIGINS.has(currentOrigin)) {
+            if (!result?.backupUrl) {
+              updates.backupUrl = ShortUrlUtils.DEFAULT_BACKUP_PLACEHOLDER_URL;
+            }
+            if (!result?.backupToken) {
+              if (result?.token) {
+                updates.backupToken = result.token;
+              } else if (DEFAULT_BACKUP_TOKEN) {
+                updates.backupToken = DEFAULT_BACKUP_TOKEN;
+              }
+            }
+            updates.token = DEFAULT_PRIMARY_TOKEN || '';
+          } else {
+            if (!result?.token && DEFAULT_PRIMARY_TOKEN) {
+              updates.token = DEFAULT_PRIMARY_TOKEN;
+            }
+            if (!result?.backupUrl && DEFAULT_BACKUP_TOKEN) {
+              updates.backupUrl = ShortUrlUtils.DEFAULT_BACKUP_PLACEHOLDER_URL;
+            }
+            if (!result?.backupToken && DEFAULT_BACKUP_TOKEN) {
+              updates.backupToken = DEFAULT_BACKUP_TOKEN;
+            }
+          }
+        }
+
+        updates.migratedPrimaryToGlsoftV25 = true;
       }
-      if (!result?.token && DEFAULT_PRIMARY_TOKEN) {
-        updates.token = DEFAULT_PRIMARY_TOKEN;
-      }
-      if (!result?.backupUrl && DEFAULT_BACKUP_TOKEN) {
-        updates.backupUrl = ShortUrlUtils.DEFAULT_BACKUP_PLACEHOLDER_URL;
-      }
-      if (!result?.backupToken && DEFAULT_BACKUP_TOKEN) {
-        updates.backupToken = DEFAULT_BACKUP_TOKEN;
-      }
+
       if (Object.keys(updates).length > 0) {
         chrome.storage.sync.set(updates, () => {
           if (chrome.runtime.lastError) {
@@ -179,13 +219,25 @@ chrome.runtime.onInstalled.addListener((details) => {
           }
         });
       }
-    });
-  }
+    }
+  );
+};
+
+chrome.runtime.onInstalled.addListener((details) => {
+  void rebuildContextMenus();
+
+  migrateOrSeedApiDefaults(details?.reason === 'install' ? 'install' : 'update');
 
   void ShortUrlUtils.migrateHistoryIfNeeded().catch((error) => {
     console.warn('Background history migration failed:', error);
   });
 });
+
+if (chrome.runtime?.onStartup?.addListener) {
+  chrome.runtime.onStartup.addListener(() => {
+    migrateOrSeedApiDefaults('update');
+  });
+}
 
 if (chrome.storage?.onChanged?.addListener) {
   chrome.storage.onChanged.addListener((changes, areaName) => {

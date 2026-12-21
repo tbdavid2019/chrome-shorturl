@@ -91,6 +91,99 @@
     return isSafeHttpsUrl(trimmed);
   };
 
+  // Build Chrome MV3 local _favicon/ cache URL (zero external proxy requests)
+  const buildChromeFaviconUrl = (pageUrl, size = 32) => {
+    if (!isSafeHttpUrl(pageUrl)) return '';
+    if (typeof chrome === 'undefined' || !chrome.runtime || typeof chrome.runtime.getURL !== 'function') {
+      return '';
+    }
+    try {
+      const endpoint = new URL(chrome.runtime.getURL('_favicon/'));
+      endpoint.searchParams.set('pageUrl', pageUrl.trim());
+      endpoint.searchParams.set('size', String(size));
+      return endpoint.toString();
+    } catch {
+      return '';
+    }
+  };
+
+  const getFaviconCandidates = (pageUrl = '', favIconUrl = '', options = {}) => {
+    const { size = 32, fallbackUrl = 'icons/icon16.png' } = options;
+    const candidates = [];
+    const pushUnique = (candidate) => {
+      if (typeof candidate === 'string' && candidate && !candidates.includes(candidate)) {
+        candidates.push(candidate);
+      }
+    };
+
+    if (favIconUrl && isSafeFaviconUrl(favIconUrl)) {
+      pushUnique(favIconUrl.trim());
+    }
+
+    const chromeFaviconUrl = buildChromeFaviconUrl(pageUrl, size);
+    if (chromeFaviconUrl) {
+      pushUnique(chromeFaviconUrl);
+    }
+
+    const origin = getUrlOrigin(pageUrl);
+    if (origin && isSafeHttpsUrl(origin)) {
+      pushUnique(`${origin}/favicon.ico`);
+    }
+
+    if (fallbackUrl) {
+      pushUnique(fallbackUrl);
+    }
+
+    return candidates;
+  };
+
+  const createFaviconElement = ({
+    pageUrl = '',
+    favIconUrl = '',
+    size = 32,
+    displaySize = 16,
+    className = 'site-favicon',
+    fallbackUrl = 'icons/icon16.png',
+    hideOnError = false
+  } = {}) => {
+    const img = document.createElement('img');
+    if (className) img.className = className;
+    img.width = displaySize;
+    img.height = displaySize;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.alt = '';
+    img.style.width = `${displaySize}px`;
+    img.style.height = `${displaySize}px`;
+    img.style.borderRadius = displaySize <= 14 ? '3px' : '4px';
+    img.style.flexShrink = '0';
+
+    const candidates = getFaviconCandidates(pageUrl, favIconUrl, { size, fallbackUrl });
+    if (candidates.length === 0) {
+      if (hideOnError) {
+        img.style.display = 'none';
+      }
+      return img;
+    }
+
+    let idx = 0;
+    const tryNext = () => {
+      if (idx < candidates.length) {
+        img.src = candidates[idx++];
+      } else {
+        img.onerror = null;
+        if (hideOnError) {
+          img.style.display = 'none';
+        }
+      }
+    };
+
+    img.onerror = tryNext;
+    tryNext();
+    return img;
+  };
+
   const isValidSlug = (slug) => {
     if (typeof slug !== 'string') return false;
     const trimmed = slug.trim();
@@ -1039,6 +1132,9 @@
     isSafeHttpUrl,
     isSafeHttpsUrl,
     isSafeFaviconUrl,
+    buildChromeFaviconUrl,
+    getFaviconCandidates,
+    createFaviconElement,
     isValidSlug,
     getUrlOrigin,
     normalizeHttpUrl,

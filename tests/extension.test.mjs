@@ -468,7 +468,7 @@ const flushMicrotasks = () => new Promise(resolve => setTimeout(resolve, 20));
 test('manifest, local assets, HTML parity, and docs hygiene', () => {
   const manifest = JSON.parse(readRepoFile('manifest.json'));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '2.5.0');
+  assert.equal(manifest.version, '2.5.1');
   assert.equal(manifest.web_accessible_resources, undefined);
   assert.deepEqual(manifest.permissions, [
     'contextMenus',
@@ -478,7 +478,8 @@ test('manifest, local assets, HTML parity, and docs hygiene', () => {
     'notifications',
     'scripting',
     'tabs',
-    'sessions'
+    'sessions',
+    'favicon'
   ]);
 
   const woff2Buf = fs.readFileSync(path.join(ROOT_DIR, 'fonts/jetbrains-mono-latin.woff2'));
@@ -581,6 +582,22 @@ test('utils.js: HTTPS/SVG favicon guards, timeout failover, resilient migration,
   assert.equal(utils.isSafeHttpsUrl('http://localhost:3000'), false);
   assert.equal(utils.isSafeHttpsUrl('https://short.example.com/api/link/create'), true);
   assert.equal(utils.DEFAULT_BASE_URL, 'https://glsoft.ai/api/link/create');
+
+  // Favicon candidates: reject svg+xml & plaintext http://, prioritize local Chrome _favicon/ cache + HTTPS origin fallback
+  const ghCandidates = Array.from(utils.getFaviconCandidates('https://github.com/tbdavid2019/repo', ''));
+  assert.deepEqual(ghCandidates, [
+    'chrome-extension://test-id/_favicon/?pageUrl=https%3A%2F%2Fgithub.com%2Ftbdavid2019%2Frepo&size=32',
+    'https://github.com/favicon.ico',
+    'icons/icon16.png'
+  ]);
+  const svgRejectedCandidates = Array.from(utils.getFaviconCandidates('https://docs.example/page', 'data:image/svg+xml;base64,PHN2Zz4='));
+  assert.equal(svgRejectedCandidates.some(u => u.includes('svg+xml')), false);
+  assert.equal(svgRejectedCandidates[0], 'chrome-extension://test-id/_favicon/?pageUrl=https%3A%2F%2Fdocs.example%2Fpage&size=32');
+  const httpPageCandidates = Array.from(utils.getFaviconCandidates('http://legacy.example/path', 'http://legacy.example/favicon.ico'));
+  assert.deepEqual(httpPageCandidates, [
+    'chrome-extension://test-id/_favicon/?pageUrl=http%3A%2F%2Flegacy.example%2Fpath&size=32',
+    'icons/icon16.png'
+  ]);
 
   // normalizeHttpUrl rejects dangerous schemes and control chars
   for (const bad of ['javascript:1', 'data:123', 'file:123', 'java\nscript:alert(1)', '///evil.com']) {
@@ -802,6 +819,35 @@ test('background.js: update never re-injects demo token, handles shortenUrl/rest
   assert.equal(freshEnv.syncStore.backupUrl, undefined);
   assert.equal(freshEnv.syncStore.backupToken, undefined);
 
+  // Legacy v2.4.0 upgrade (aiurl.tw as primary) moves aiurl.tw + token to backup and switches primary to glsoft.ai ONCE
+  const legacyEnv = createChromeMock({
+    baseUrl: 'https://aiurl.tw/api/link/create',
+    token: 'legacy-aiurl-tok'
+  }, {});
+  const legacySandbox = { ...sandbox, chrome: legacyEnv.chromeMock };
+  legacySandbox.self = legacySandbox;
+  legacySandbox.globalThis = legacySandbox;
+  vm.runInNewContext(readRepoFile('utils.js'), legacySandbox, { filename: 'utils.js' });
+  vm.runInNewContext(readRepoFile('background.js'), legacySandbox, { filename: 'background.js' });
+  for (const fn of legacyEnv.chromeMock.runtime.onInstalled._listeners) {
+    fn({ reason: 'update' });
+  }
+  await flushMicrotasks();
+  assert.equal(legacyEnv.syncStore.baseUrl, 'https://glsoft.ai/api/link/create');
+  assert.equal(legacyEnv.syncStore.token, '');
+  assert.equal(legacyEnv.syncStore.backupUrl, 'https://aiurl.tw/api/link/create');
+  assert.equal(legacyEnv.syncStore.backupToken, 'legacy-aiurl-tok');
+  assert.equal(legacyEnv.syncStore.migratedPrimaryToGlsoftV25, true);
+
+  // Subsequent updates after migration preserve user's intentional choice (even if set back to aiurl.tw)
+  await legacyEnv.chromeMock.storage.sync.set({ baseUrl: 'https://aiurl.tw/api/link/create', token: 'manual-tok' });
+  for (const fn of legacyEnv.chromeMock.runtime.onInstalled._listeners) {
+    fn({ reason: 'update' });
+  }
+  await flushMicrotasks();
+  assert.equal(legacyEnv.syncStore.baseUrl, 'https://aiurl.tw/api/link/create');
+  assert.equal(legacyEnv.syncStore.token, 'manual-tok');
+
   // Runtime shortenUrl message fails over to backup & persists apiOrigin to local storage
   const msgHandler = chromeEnv.messageListeners[0];
   const msgReply = await new Promise((resolve) => {
@@ -936,9 +982,14 @@ test('popup.js: filtered Restore All, double-click lock, origin-routed delete, s
   await flushMicrotasks();
   assert.equal(dom.headEl.children.length, 0);
 
-  // SVG data URI favIconUrl must fall back to local icons/icon16.png, while PNG data URI is allowed
+  // SVG data URI favIconUrl must be rejected; use local Chrome _favicon/ cache -> origin /favicon.ico -> icons/icon16.png, while PNG data URI is allowed
   const closedItems = dom.elementsById.get('closed-tabs-list').children;
-  assert.equal(closedItems[0].children[0].src, 'icons/icon16.png');
+  const img0 = closedItems[0].children[0];
+  assert.equal(img0.src, 'chrome-extension://test-id/_favicon/?pageUrl=https%3A%2F%2Fdocs.example&size=32');
+  await img0.onerror();
+  assert.equal(img0.src, 'https://docs.example/favicon.ico');
+  await img0.onerror();
+  assert.equal(img0.src, 'icons/icon16.png');
   assert.equal(closedItems[1].children[0].src, 'data:image/png;base64,AAA=');
 
   // Search filter + Restore All restores ONLY matching filtered session

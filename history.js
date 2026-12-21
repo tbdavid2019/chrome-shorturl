@@ -3,12 +3,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const translations = {
     en: {
       historyTitle: 'URL History - Undo Closed Tabs & Short URL',
-      backLink: 'Close History',
-      historyTitleHeader: 'URL History',
-      historySubtitle: 'Local history of your shortened URLs and cached statistics',
-      historyHint: 'Press F5 or click Refresh All to sync statistics. Clear Local removes local records only.',
-      refreshBtn: 'Refresh All',
-      exportBtn: 'Export',
+      backLink: 'Close Tab',
+      historyTitleHeader: 'Short URL History',
+      historySubtitle: 'Locally saved short links and cached stats. Press F5 or click Sync Stats to update.',
+      refreshBtn: 'Sync Stats',
+      exportBtn: 'Export JSON',
       clearAllBtn: 'Clear Local',
       searchPlaceholder: 'Search URLs, titles, or notes...',
       searchLabel: 'Search history',
@@ -29,8 +28,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       copyFailed: 'Copy failed',
       editBtn: 'Edit',
       deleteBtn: 'Delete',
-      confirmAgain: 'Confirm?',
-      confirmDeleteShort: 'Sure?',
+      confirmAgain: 'Confirm Clear?',
+      confirmDeleteShort: 'Delete?',
 
       statsVisits: 'visits',
       statsVisitors: 'visitors',
@@ -84,16 +83,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       expiration7d: '7 days',
       expiration30d: '30 days',
       expiration1y: '1 year',
-      urlsCountSuffix: ' URLs'
+      urlsCountSuffix: ' links'
     },
     'zh-TW': {
-      historyTitle: '歷史網址紀錄 - 還原分頁與短網址',
-      backLink: '關閉歷史頁',
-      historyTitleHeader: '歷史產生紀錄',
-      historySubtitle: '您的本機短網址紀錄與快取統計數據',
-      historyHint: '按 F5 或點擊「重新整理」同步統計；「清除本機」僅移除本機紀錄，不影響遠端短網址。',
-      refreshBtn: '重新整理',
-      exportBtn: '匯出資料',
+      historyTitle: '短網址歷史紀錄 - 還原分頁與短網址',
+      backLink: '關閉分頁',
+      historyTitleHeader: '短網址歷史紀錄',
+      historySubtitle: '本機保存的短網址與快取統計；按 F5 或點擊「同步統計」更新點擊數（清除本機不影響遠端）。',
+      refreshBtn: '同步統計',
+      exportBtn: '匯出 JSON',
       clearAllBtn: '清除本機',
       searchPlaceholder: '搜尋網址、標題或備註...',
       searchLabel: '搜尋歷史紀錄',
@@ -114,8 +112,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       copyFailed: '複製失敗',
       editBtn: '編輯',
       deleteBtn: '刪除',
-      confirmAgain: '再點確認',
-      confirmDeleteShort: '確認?',
+      confirmAgain: '確定清除？',
+      confirmDeleteShort: '確定刪除？',
 
       statsVisits: '次點擊',
       statsVisitors: '訪客',
@@ -169,7 +167,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       expiration7d: '7 天',
       expiration30d: '30 天',
       expiration1y: '1 年',
-      urlsCountSuffix: ' 個網址'
+      urlsCountSuffix: ' 筆網址'
     }
   };
 
@@ -222,6 +220,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (searchBox) {
       searchBox.placeholder = t('searchPlaceholder');
+    }
+    if (totalCount) {
+      totalCount.textContent = `${allHistory.length}${t('urlsCountSuffix')}`;
     }
     ShortUrlUtils.applyTheme(currentTheme, themeToggleBtn, getThemeLabels());
   };
@@ -522,12 +523,30 @@ document.addEventListener('DOMContentLoaded', async () => {
       originalLabel.className = 'url-label';
       originalLabel.textContent = t('originalLabel');
 
+      const originalValueWrap = document.createElement('div');
+      originalValueWrap.style.display = 'flex';
+      originalValueWrap.style.alignItems = 'center';
+      originalValueWrap.style.gap = '8px';
+      originalValueWrap.style.minWidth = '0';
+
+      if (ShortUrlUtils.isSafeHttpUrl(item.original)) {
+        originalValueWrap.appendChild(ShortUrlUtils.createFaviconElement({
+          pageUrl: item.original,
+          size: 32,
+          displaySize: 16,
+          className: 'site-favicon',
+          fallbackUrl: '',
+          hideOnError: true
+        }));
+      }
+
       const originalLink = document.createElement('a');
       originalLink.className = 'url-link';
       originalLink.href = ShortUrlUtils.isSafeHttpUrl(item.original) ? item.original : '#';
       originalLink.textContent = item.original || '';
       originalLink.target = '_blank';
       originalLink.rel = 'noopener noreferrer';
+      originalValueWrap.appendChild(originalLink);
 
       const originalCopyBtn = document.createElement('button');
       originalCopyBtn.type = 'button';
@@ -536,7 +555,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       originalCopyBtn.onclick = () => copyToClipboard(item.original, originalCopyBtn);
 
       originalRow.appendChild(originalLabel);
-      originalRow.appendChild(originalLink);
+      originalRow.appendChild(originalValueWrap);
       originalRow.appendChild(originalCopyBtn);
 
       const shortRow = document.createElement('div');

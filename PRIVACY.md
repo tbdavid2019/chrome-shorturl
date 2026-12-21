@@ -1,7 +1,7 @@
 # 隱私權政策 (Privacy Policy)
 
 **Undo Closed Tabs & Short URL 333**  
-**最後更新日期：2026年12月20日**
+**最後更新日期：2026年12月21日**
 
 ## 概述
 
@@ -25,6 +25,7 @@
    - Authorization Token（僅在您自行設定時儲存；若未來版本提供公開預設值，將於此明確標註）
    - 備用 Base URL 與 Authorization Token（儲存設定時會寫入欄位值；未使用時為空字串）
    - 介面語言與深淺主題偏好
+   - 升級遷移標記：`migratedPrimaryToGlsoftV25`（單次將舊版 `aiurl.tw` 預設主設定遷移至備援、主設定切換為 `glsoft.ai`）
 
 2. **縮短網址歷史記錄與介面狀態（存儲於 `chrome.storage.local`）**
    - 原始網址、縮短後的網址、產生來源 Origin（`apiOrigin`）與紀錄唯一識別碼（`id`）
@@ -40,7 +41,7 @@
 
 - **API 設定**：用於向您指定的縮網址服務發送 HTTPS 請求
 - **歷史記錄**：用於在擴展介面中顯示、搜尋、編輯、刪除與匯出您的縮短網址歷史
-- **已關閉分頁圖示（Favicon）**：不使用任何第三方 Favicon 代理服務（例如 Google Favicon 服務）。僅允許 Chrome `sessions` API 回傳的點陣 `data:` URI（拒絕 SVG）或 `https://` 網址，並強制加上 `referrerPolicy="no-referrer"`（若為 `https://` 圖示，瀏覽器仍會向該已關閉分頁原站發出無 Referer 的圖片 GET 請求；`http://` 圖示一律改顯示擴展內建圖示）
+- **網站與已關閉分頁圖示（Favicon）**：不使用任何第三方 Favicon 代理服務（例如 Google Favicon 服務）。優先使用 Chrome `sessions` API 回傳的安全點陣 `data:` URI（拒絕 SVG）或 `https://` 網址，缺失時透過 Chrome 官方 Manifest V3 `favicon` 權限從瀏覽器本機快取（`chrome-extension://<id>/_favicon/`）讀取原始網站圖示，必要時僅對 `https://` 原站 `/favicon.ico` 發出無 Referer（`referrerPolicy="no-referrer"`）圖片 GET 請求；`http://` 圖示與載入失敗項目改顯示擴展內建圖示或隱藏。
 - **介面字型**：等寬字型（`JetBrains Mono`）直接打包於擴展套件本地資料夾中，搭配作業系統原生字體呈現，不向外部字型伺服器發出任何連線請求
 
 ### 外部通訊
@@ -70,6 +71,7 @@
 - **activeTab**：僅於使用者點擊彈窗「縮短目前分頁」或右鍵操作時讀取當前主動分頁之 URL 與標題
 - **tabs**：搭配 `sessions` 權限讀取最近關閉分頁的標題、網址與圖示，以及開啟擴展內部歷史紀錄分頁（分頁資訊僅於本機處理，不外傳至開發者）
 - **sessions**：讀取 Chrome 內建的「最近關閉的分頁」列表，以便提供回復分頁功能
+- **favicon**：透過 Chrome 官方 `_favicon/` 本機快取介面讀取已關閉分頁與歷史紀錄原始網站的 Favicon（不經第三方伺服器）
 - **clipboardWrite**：在擴展頁面內將縮短的網址複製到剪貼板
 - **notifications**：顯示右鍵縮短網址的操作結果通知
 - **scripting**：僅在可支援的 `http(s)://` 網頁透過右鍵縮短後協助寫入剪貼板

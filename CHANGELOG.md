@@ -4,6 +4,27 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2.5.1] - 2026-12-21
+
+> 發佈日期：2026-12-21
+
+### Fixed & Restored (圖示還原、網站原始 Favicon、舊版升級遷移與介面拋光)
+- **還原原始綠色 `URL` 擴展 Logo**: 將 `icons/icon16.png`、`icons/icon48.png`、`icons/icon128.png` 與 `icons/icon.svg` 完整還原為原本的綠色 `URL` + 循環箭頭設計，修正 v2.5.0 誤換的圖示問題。
+- **讀取原始網站 Favicon（零第三方代理）**:
+  - 於 `manifest.json` 新增官方 MV3 `"favicon"` 權限，並在 `utils.js` 新增 `buildChromeFaviconUrl`、`getFaviconCandidates` 與 `createFaviconElement` 共用輔助函式。
+  - 已關閉分頁清單（含視窗展開子分頁）現在會優先使用安全的 `favIconUrl`，缺失時透過 Chrome 本機 `_favicon/` 快取與同源 HTTPS `/favicon.ico`（強制 `referrerPolicy="no-referrer"`）讀取各網站真實 Favicon，最後才退回 `icons/icon16.png`（仍嚴格阻擋 `data:image/svg+xml` 與明文 `http://` 圖示）。
+  - 彈窗「最近網址」與 `history.html` 歷史紀錄頁面亦為各筆原始網址顯示該網站真實 Favicon。
+- **修正舊版升級後仍卡在 `aiurl.tw` 主設定的問題**:
+  - `background.js` 新增單次升級遷移 `migrateOrSeedApiDefaults`（受 `migratedPrimaryToGlsoftV25` 保護，不覆蓋自訂 API 或後續手動修改）：舊版（v2.4.0 及更早）升級時，會自動將原本的 `aiurl.tw` 端點與舊 Token 移至備用（Fallback）欄位，並將主要端點切換為 `https://glsoft.ai/api/link/create`（移除誤帶給 `glsoft.ai` 的舊 `aiurl.tw` Token，若打包時有注入 `GLSOFT_PUBLIC_TOKEN` 則自動套用）。
+- **Impeccable UI / 文案 / A11y 拋光**:
+  - **設定頁 (`options.html` / `options.js`)**: 移除按鈕列多餘的外層白底卡片、統一頂欄語言與主題切換鈕排列順序、加入原綠色 `URL` 品牌識別並明確區分「主要 API (`glsoft.ai`)」與「備援 API (`aiurl.tw`, 主站異常自動切換)」文案與輸入提示。
+  - **歷史頁 (`history.html` / `history.js`)**: 合併重複的標題說明列、修復靜態載入時顯示英文 `0 URLs` 的語系不一致、改為「同步統計 / 匯出 JSON / 清除本機 / 確定刪除？」等更直覺的動作文案，並加入原綠色 `URL` 品牌識別。
+  - **彈窗 (`popup.js`)**: 將底部語言選擇預設改為明確的 `🌐 自動語言`（避免單獨顯示「自動」造成困惑）、強化「進階選項（備註、短碼、效期）」與二次確認鈕動詞文案。
+  - 於 `styles/theme.css` 補齊 `@media (prefers-reduced-motion: reduce)`（停用純位移 `transform` 跳動並保留清晰的色彩與焦點狀態回饋）與 `.site-favicon` 固定防偏移樣式。
+  - 同步更新 `PRIVACY.md` 揭露 `"favicon"` 權限與 `migratedPrimaryToGlsoftV25` 遷移標記，並擴充 `tests/extension.test.mjs` 自動測試。
+
+---
+
 ## [2.5.0] - 2026-12-20
 
 > 發佈日期：2026-12-20

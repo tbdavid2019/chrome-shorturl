@@ -5,11 +5,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       restoreLast: 'Restore Last Closed Tab',
       tabRestoreTitle: 'Restore Tabs',
       tabShortenTitle: 'Short URL',
-      searchTabsPlaceholder: 'Search closed tabs by title or URL...',
+      searchTabsPlaceholder: 'Search tabs by title or URL...',
       refreshTabs: 'Refresh',
       restoreAll: 'Restore All',
       confirmAgain: 'Confirm?',
-      confirmDeleteShort: 'Sure?',
+      confirmDeleteShort: 'Delete?',
       windowTitle: 'Window',
       tabsCount: 'tabs',
       expandWindow: 'View Tabs',
@@ -21,11 +21,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       qrNeedUrl: 'Please shorten a URL first',
       qrError: 'Unable to generate QR code for this URL',
       customTitle: 'Custom URL',
-      customUrlPlaceholder: 'Enter any URL to shorten...',
-      advancedShow: 'Show advanced options',
+      customUrlPlaceholder: 'Paste or enter a URL (https://...)...',
+      advancedShow: 'Advanced options (note, slug, expiry)',
       advancedHide: 'Hide advanced options',
-      commentPlaceholder: 'Add comment (optional)...',
-      slugPlaceholder: 'Custom short code (optional)...',
+      commentPlaceholder: 'Comment or note (optional)...',
+      slugPlaceholder: 'Custom slug (optional, e.g. my-link)...',
       expireNone: 'No expiration',
       expire1h: '1 hour',
       expire24h: '24 hours',
@@ -33,10 +33,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       expire30d: '30 days',
       expire1y: '1 year',
       shortenCustomBtn: 'Shorten Custom URL',
-      recentUrls: 'Recent URLs',
+      recentUrls: 'Recent Short Links',
       viewAll: 'View All',
-      clear: 'Clear',
-      languageAuto: 'Auto',
+      clear: 'Clear Local',
+      languageAuto: 'Lang: Auto',
       languageLabel: 'Language',
       switchToLight: 'Switch to light theme',
       switchToDark: 'Switch to dark theme',
@@ -88,27 +88,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       restoreLast: '還原上一個關閉的分頁',
       tabRestoreTitle: '還原分頁',
       tabShortenTitle: '縮短網址',
-      searchTabsPlaceholder: '搜尋關閉的分頁標題或網址...',
+      searchTabsPlaceholder: '搜尋分頁標題或網址...',
       refreshTabs: '重新整理',
       restoreAll: '全部還原',
-      confirmAgain: '再點確認',
-      confirmDeleteShort: '確認?',
+      confirmAgain: '確定執行？',
+      confirmDeleteShort: '確定刪除？',
       windowTitle: '視窗',
       tabsCount: '個分頁',
       expandWindow: '查看分頁',
       collapseWindow: '收合分頁',
       noSearchMatch: '沒有符合搜尋條件的已關閉分頁',
-      shortenCurrentBtn: '縮短此分頁',
+      shortenCurrentBtn: '縮短目前分頁',
       generateQr: 'QR Code',
       qrHint: '最新短網址的 QR Code',
       qrNeedUrl: '請先產生短網址',
       qrError: '無法為此網址產生 QR Code',
       customTitle: '自訂網址',
-      customUrlPlaceholder: '輸入想縮短的網址...',
-      advancedShow: '展開進階參數',
-      advancedHide: '收合進階參數',
-      commentPlaceholder: '備註（選填）...',
-      slugPlaceholder: '自訂短網址代碼（選填）...',
+      customUrlPlaceholder: '貼上或輸入網址（例：https://...）',
+      advancedShow: '進階選項（備註、短碼、效期）',
+      advancedHide: '收合進階選項',
+      commentPlaceholder: '備註說明（選填）...',
+      slugPlaceholder: '自訂短碼（選填，例：my-link）...',
       expireNone: '不設定到期',
       expire1h: '1 小時',
       expire24h: '24 小時',
@@ -116,10 +116,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       expire30d: '30 天',
       expire1y: '1 年',
       shortenCustomBtn: '縮短自訂網址',
-      recentUrls: '近期產生',
+      recentUrls: '最近縮短的網址',
       viewAll: '查看全部',
       clear: '清除本機',
-      languageAuto: '自動',
+      languageAuto: '語言：自動',
       languageLabel: '介面語言',
       switchToLight: '切換為淺色主題',
       switchToDark: '切換為深色主題',
@@ -457,29 +457,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const item = document.createElement('div');
         item.className = 'closed-tab-item';
 
-        const favicon = document.createElement('img');
-        favicon.className = 'closed-tab-favicon';
-        favicon.width = 16;
-        favicon.height = 16;
-        favicon.loading = 'lazy';
-        favicon.decoding = 'async';
-        favicon.referrerPolicy = 'no-referrer';
-        favicon.alt = '';
-        favicon.style.width = '16px';
-        favicon.style.height = '16px';
-        favicon.style.borderRadius = '4px';
-        favicon.style.flexShrink = '0';
-
-        if (session.tab.favIconUrl && ShortUrlUtils.isSafeFaviconUrl(session.tab.favIconUrl)) {
-          favicon.src = session.tab.favIconUrl;
-        } else {
-          favicon.src = 'icons/icon16.png';
-        }
-
-        favicon.onerror = () => {
-          favicon.onerror = null;
-          favicon.src = 'icons/icon16.png';
-        };
+        const favicon = ShortUrlUtils.createFaviconElement({
+          pageUrl: session.tab.url || '',
+          favIconUrl: session.tab.favIconUrl || '',
+          size: 32,
+          displaySize: 16,
+          className: 'closed-tab-favicon',
+          fallbackUrl: 'icons/icon16.png'
+        });
 
         const info = document.createElement('div');
         info.className = 'closed-tab-info';
@@ -598,16 +583,29 @@ document.addEventListener('DOMContentLoaded', async () => {
           subItem.className = 'sub-tab-item';
           subItem.disabled = !canOpen;
 
-          const bullet = document.createElement('span');
-          bullet.style.opacity = '0.6';
-          bullet.textContent = '•';
+          const subLead = canOpen
+            ? ShortUrlUtils.createFaviconElement({
+                pageUrl: tab.url,
+                favIconUrl: tab.favIconUrl || '',
+                size: 32,
+                displaySize: 14,
+                className: 'sub-tab-favicon',
+                fallbackUrl: '',
+                hideOnError: true
+              })
+            : (() => {
+                const bullet = document.createElement('span');
+                bullet.style.opacity = '0.6';
+                bullet.textContent = '•';
+                return bullet;
+              })();
 
           const subTitle = document.createElement('span');
           subTitle.className = 'sub-tab-title';
           subTitle.title = tab.url || '';
           subTitle.textContent = tab.title || tab.url || '';
 
-          subItem.appendChild(bullet);
+          subItem.appendChild(subLead);
           subItem.appendChild(subTitle);
           if (canOpen) {
             subItem.onclick = (e) => {
@@ -881,8 +879,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const header = document.createElement('div');
         header.className = 'history-header';
+        const siteWrap = document.createElement('span');
+        siteWrap.style.display = 'inline-flex';
+        siteWrap.style.alignItems = 'center';
+        siteWrap.style.gap = '5px';
+        siteWrap.style.minWidth = '0';
+        if (ShortUrlUtils.isSafeHttpUrl(item.original)) {
+          siteWrap.appendChild(ShortUrlUtils.createFaviconElement({
+            pageUrl: item.original,
+            size: 32,
+            displaySize: 14,
+            className: 'site-favicon',
+            fallbackUrl: '',
+            hideOnError: true
+          }));
+          try {
+            const hostSpan = document.createElement('span');
+            hostSpan.style.overflow = 'hidden';
+            hostSpan.style.textOverflow = 'ellipsis';
+            hostSpan.style.whiteSpace = 'nowrap';
+            hostSpan.textContent = new URL(item.original).host;
+            siteWrap.appendChild(hostSpan);
+          } catch {
+            // Skip host label on malformed URL
+          }
+        }
         const timeSpan = document.createElement('span');
         timeSpan.textContent = timeAgo(item.createdAt);
+        header.appendChild(siteWrap);
         header.appendChild(timeSpan);
 
         const title = document.createElement('div');
