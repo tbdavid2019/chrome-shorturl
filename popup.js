@@ -755,12 +755,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  let docComposing = false;
+  let lastDocCompositionEndAt = -Infinity;
+  document.addEventListener('compositionstart', () => { docComposing = true; });
+  document.addEventListener('compositionend', () => { docComposing = false; lastDocCompositionEndAt = Date.now(); });
+  document.addEventListener('focusout', () => { docComposing = false; });
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       confirmCtrl.disarmAll();
       return;
     }
-    if (e.key !== 'Enter' || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+    if (
+      e.key !== 'Enter' ||
+      e.isComposing ||
+      docComposing ||
+      e.keyCode === 229 ||
+      Date.now() - lastDocCompositionEndAt < 120 ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey
+    ) {
       return;
     }
     if (activeTab !== 'restore') return;
@@ -1195,7 +1211,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   if (customUrlInput) {
+    let urlComposing = false;
+    let lastUrlCompositionEndAt = -Infinity;
+    customUrlInput.addEventListener('compositionstart', () => { urlComposing = true; });
+    customUrlInput.addEventListener('compositionend', () => { urlComposing = false; lastUrlCompositionEndAt = Date.now(); });
+    customUrlInput.addEventListener('blur', () => { urlComposing = false; });
     customUrlInput.addEventListener('keydown', (e) => {
+      if (e.isComposing || urlComposing || e.keyCode === 229 || Date.now() - lastUrlCompositionEndAt < 120) {
+        return;
+      }
       if (e.key === 'Enter') {
         e.preventDefault();
         shortenCustomBtn.click();

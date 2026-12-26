@@ -384,7 +384,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     editButtons.appendChild(cancelBtn);
     editForm.appendChild(editButtons);
 
+    let composing = false;
+    let lastCompositionEndAt = -Infinity;
+    editForm.addEventListener?.('compositionstart', () => { composing = true; });
+    editForm.addEventListener?.('compositionend', () => { composing = false; lastCompositionEndAt = Date.now(); });
+    editForm.addEventListener?.('focusout', () => { composing = false; });
+
     const onFormKeydown = (e) => {
+      if (e.isComposing || composing || e.keyCode === 229 || Date.now() - lastCompositionEndAt < 120) {
+        return;
+      }
       if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
         e.preventDefault();
         saveBtn.click();
